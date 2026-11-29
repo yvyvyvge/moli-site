@@ -1,18 +1,18 @@
 {
-    "publishedAt":  "2026-11-29T23:09:30+08:00",
+    "publishedAt":  "2026-11-30T00:12:18+08:00",
     "app":  {
                 "versionCode":  4,
                 "versionName":  "1.2.1",
                 "url":  "moli-1.2.1.apk",
-                "sha256":  "a102c0d8d414b8e151f21afff7b2222f5d82c1e05424b270a38bfff5b30bc96f",
+                "sha256":  "ccb4ab3a1e6b2f6c377d33573bcec67aaded588ff5178b6b49c32cbcc05ad639",
                 "size":  86880,
-                "notes":  "修复设置面板遮罩挡住整个页面"
+                "notes":  "验证热更新通道"
             },
     "web":  {
-                "version":  4,
-                "url":  "web-4.html",
+                "version":  5,
+                "url":  "web-5.html",
                 "sha256":  "aec4635839c789bd040a39527ed775d735e0320c9415e495e63a30a81500284f",
-                "notes":  "修复设置面板遮罩挡住整个页面"
+                "notes":  "验证热更新通道"
             },
-    "sig":  "Po3Z61Q03TK3BvzhESFeC/Xly49dIDq/YK12a/OjpF3GDAOpuoXkI/QQ2qCFpYOMOTa5RnmA7MHoz7NatZK4ekExWMX2LOjrYADVmmnNOI1DovvBKAebZCdmtwmVzzo8+nCi62Bdpl+QxrNrniQ5qYB7JrazC8wdQ3Ltvc3R1PXfBWt1IAjomSSG9d7NDeu32TYhotCVXJmVFEOCZAqGFkfEmK+OGddzokZLaMvzbvswswR3bfkXX+JIQyjOb9ClD6tlhGkwLGhFHbhNsgTBYAQAvobR3np0V3RSbma464I0Y51UB8tyVZWDsZh6dVu0X37TIMVRbGYFfMRasS5myg=="
+    "sig":  "DeNUZ0N9hk0HlrW6nyxX0fiBpyH5Y9MlaQdIAVxijxKngpRZFNSazOI5Pc34LK+d05NQRLF3uDJJ3/STWXI+TwXW1w0CBW6ht14Yov3UiaqEHEsRGYj9W3C5AWGoQJOLKQvkVxnVJRIswa6YlFhXBeF7024fqivCO9TfGl/0lw9/wcr95a9CampsMKhOxECRSlr0J5BBrlERSOKQzjjDkSguai28JYg3cOER2wZN9ayxUdCxci+6mFtaIjQXeJfplV2WrpvUcwH6gH79PcepreCqXxpVSdFLckqXzvkFBT6GE5k1autA+lq68JxHS2B3Bjq6HK7qiuac9SXOU3beKA=="
 }
