@@ -1,0 +1,18 @@
+{
+    "publishedAt":  "2026-11-29T23:09:30+08:00",
+    "app":  {
+                "versionCode":  4,
+                "versionName":  "1.2.1",
+                "url":  "moli-1.2.1.apk",
+                "sha256":  "a102c0d8d414b8e151f21afff7b2222f5d82c1e05424b270a38bfff5b30bc96f",
+                "size":  86880,
+                "notes":  "修复设置面板遮罩挡住整个页面"
+            },
+    "web":  {
+                "version":  4,
+                "url":  "web-4.html",
+                "sha256":  "aec4635839c789bd040a39527ed775d735e0320c9415e495e63a30a81500284f",
+                "notes":  "修复设置面板遮罩挡住整个页面"
+            },
+    "sig":  "Po3Z61Q03TK3BvzhESFeC/Xly49dIDq/YK12a/OjpF3GDAOpuoXkI/QQ2qCFpYOMOTa5RnmA7MHoz7NatZK4ekExWMX2LOjrYADVmmnNOI1DovvBKAebZCdmtwmVzzo8+nCi62Bdpl+QxrNrniQ5qYB7JrazC8wdQ3Ltvc3R1PXfBWt1IAjomSSG9d7NDeu32TYhotCVXJmVFEOCZAqGFkfEmK+OGddzokZLaMvzbvswswR3bfkXX+JIQyjOb9ClD6tlhGkwLGhFHbhNsgTBYAQAvobR3np0V3RSbma464I0Y51UB8tyVZWDsZh6dVu0X37TIMVRbGYFfMRasS5myg=="
+}
