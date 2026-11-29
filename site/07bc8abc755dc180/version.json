@@ -1,18 +1,18 @@
 {
-    "publishedAt":  "2026-11-30T02:55:31+08:00",
+    "publishedAt":  "2026-11-30T03:04:27+08:00",
     "app":  {
-                "versionCode":  24,
-                "versionName":  "1.9.8",
-                "url":  "moli-1.9.8.apk",
-                "sha256":  "2de17c628730f93b097ee24a214a516d0f1b06206e3965bbe15dd05f4ae5bad4",
+                "versionCode":  27,
+                "versionName":  "1.9.11",
+                "url":  "moli-1.9.11.apk",
+                "sha256":  "6951e67f693f09b1548fa29f0a2426661a53f2eb1adf89e7e51bcd18245dd6e4",
                 "size":  115552,
-                "notes":  "更新入口固定在引导页右上角，不再被挤到屏幕外"
+                "notes":  "界面上的权重数值与带数字的提示语全部清掉"
             },
     "web":  {
-                "version":  25,
-                "url":  "web-25.html",
-                "sha256":  "b2a7fa2756a3c2d1cece3f1457aa096e79819808132e867091a49b903032e7b5",
-                "notes":  "更新入口固定在引导页右上角，不再被挤到屏幕外"
+                "version":  28,
+                "url":  "web-28.html",
+                "sha256":  "3e5957ebdd3c29062c80c957e678be37ac50e2f39e5f7f6ed125dec2bfb1b0ba",
+                "notes":  "界面上的权重数值与带数字的提示语全部清掉"
             },
-    "sig":  "Lz9/9I7ROuD6T554rEZ1HtI4k4lipNpT1apny4xmHkvZsv2VXlNmTI4PWzPG3FOmqfKnC018lG2YCd7m+kAZZfQtoxNA8nmZfpwGMe9r1AumyQCTBXOp+cQB6wfHXl5w56uP+dlvHbOw8gntyZ6HjdTYfC+jf9ekwvDemtrFwEbfLcXaBT24vSzGWgGT9GRdv7GW370gg40IrlVKB5tajnT7hlKsKSnGJdxkhsvANo6UqXbaN0kFW7FCyT1n7/AMUAe5v3or7lQe+abf2d1Yr3vwqxDOOuPaiPtKOG5XtZP5Q/z434drVgHUP7MflDIwCEgIDpBXATqOmRegZoLlFA=="
+    "sig":  "CSUujp72xrEezzbEC40e5lGUmxa7BFVSrCz5KAUTAYAbqPuuSgtJWZYfiEv/fqPC0eAhJpDJHWBeRiIugIFMuH1zrbt7U0/IlfFC27EtaWUYA4TaGCpU2OrRUmEXN43QDT2gsxrqBLtAnKLBhR3CtDoqsAxNqf1tCHts+D2gLZppis2vSzff+ny8Lk1KQW1es5kxOl7FEV60zFXJynxWragxp/pJ0bgtr+vi8mzWWwyBW0yplRpBdv9P0+dlxyRnIGsQipglmIxRZkwpOiZunnjl0HdUQ1CrLspmSOjId8Gpi+cYyrx9RNIgN6G6mHeSzz+KH/7h6cl2b8gfpWUpTg=="
 }
