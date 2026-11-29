@@ -1,0 +1,4472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F3EA">
+<title>茉莉</title>
+<style>
+:root {
+  --bg: #F7F3EA;
+  --surface: #FFFDF8;
+  --ink: #2E2A24;
+  --sub: #8C8477;
+  --line: #EBE3D4;
+  --accent: #7C9469;
+  --accent-soft: #E8EDE0;
+  --shadow: 0 1px 2px rgba(60, 50, 30, .05), 0 6px 18px rgba(60, 50, 30, .06);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/*
+ * 必须留着这条。
+ * .sheet 为了做底部抽屉写了 display:flex，而作者样式会盖掉浏览器给 [hidden] 的
+ * display:none —— 结果是抽屉明明"隐藏"着，却仍以全屏透明遮罩的形式存在，
+ * 把所有触摸都吃掉了（表现为：界面画出来了，但点什么都没反应）。
+ */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC",
+               "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+}
+
+/* ---------------- 顶部 ---------------- */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 16px 11px;
+  background: rgba(247, 243, 234, .92);
+  backdrop-filter: saturate(1.2) blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s;
+  flex: none;
+}
+.top.scrolled { border-bottom-color: var(--line); }
+
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+  box-shadow: 0 2px 6px rgba(70, 90, 60, .18);
+}
+
+.who { flex: 1; min-width: 0; }
+.who h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+.who p {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more {
+  border: 0; background: none; color: var(--sub);
+  font-size: 20px; line-height: 1;
+  padding: 6px 2px 10px 8px;
+  letter-spacing: 1px;
+}
+.more:active { opacity: .5; }
+
+/* ---------------- 消息流 ---------------- */
+
+.stream {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.row { display: flex; }
+.row.her { justify-content: flex-start; }
+.row.me { justify-content: flex-end; }
+
+.bubble {
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 18px;
+  word-break: break-word;
+  white-space: pre-wrap;
+  animation: pop .18s ease-out both;
+}
+.her .bubble {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+  box-shadow: var(--shadow);
+}
+.me .bubble {
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.stamp {
+  align-self: center;
+  font-size: 11px;
+  color: var(--sub);
+  background: rgba(235, 227, 212, .55);
+  padding: 2px 10px;
+  border-radius: 10px;
+  margin: 4px 0 2px;
+}
+
+/* 打字中 */
+.dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 20px;
+  padding: 0 2px;
+}
+.dots i {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #C9C0AE;
+  animation: blink 1.2s infinite;
+}
+.dots i:nth-child(2) { animation-delay: .18s; }
+.dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes blink {
+  0%, 60%, 100% { opacity: .35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+/* ---------------- 提示条 ---------------- */
+
+.tip {
+  margin: 0 16px 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: #7A6E5C;
+  background: rgba(233, 222, 200, .55);
+  border-radius: 12px;
+  text-align: center;
+  animation: pop .2s ease-out both;
+  flex: none;
+}
+
+/* ---------------- 输入区 ---------------- */
+
+.composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  padding: 9px 13px calc(11px + env(safe-area-inset-bottom));
+  background: rgba(247, 243, 234, .96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+
+#input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color .15s;
+}
+#input::placeholder { color: #B6AD9C; }
+#input:focus { border-color: #CFD9C4; }
+
+#send {
+  flex: none;
+  width: 42px; height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  transition: transform .12s, opacity .15s;
+}
+#send:active { transform: scale(.92); }
+#send:disabled { opacity: .45; }
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17150F;
+    --surface: #211E17;
+    --ink: #EFE9DD;
+    --sub: #8F8677;
+    --line: #302B22;
+    --accent: #7E9A6B;
+    --accent-soft: #26301F;
+    --shadow: none;
+  }
+  .top, .composer { background: rgba(23, 21, 15, .92); }
+  .tip { background: rgba(60, 54, 40, .5); color: #C7BCA6; }
+  .stamp { background: rgba(60, 54, 40, .5); }
+  .dots i { background: #5A5245; }
+}
+
+/* ---------------- 设定面板 ---------------- */
+
+.more { padding: 8px 4px 8px 10px; color: var(--sub); display: grid; place-items: center; }
+
+.sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; }
+.sheet .mask {
+  position: absolute; inset: 0;
+  background: rgba(30, 26, 20, .34);
+  opacity: 0; transition: opacity .2s;
+}
+.sheet.on .mask { opacity: 1; }
+
+.panel {
+  position: relative;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+  transform: translateY(14px);
+  opacity: 0;
+  transition: transform .22s ease, opacity .22s ease;
+  box-shadow: 0 -8px 30px rgba(50, 40, 20, .12);
+}
+.sheet.on .panel { transform: none; opacity: 1; }
+
+.handle {
+  width: 38px; height: 4px; border-radius: 2px;
+  background: var(--line);
+  margin: 0 auto 14px;
+}
+
+.panel h2 {
+  font-size: 14px; font-weight: 600;
+  margin: 6px 0 10px;
+  letter-spacing: .04em;
+}
+.panel h2 .tag {
+  font-size: 10px; font-weight: 400;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.panel .hint, .panel .note {
+  font-size: 12px; color: var(--sub);
+  line-height: 1.6; margin: 0 0 12px;
+}
+.panel hr {
+  border: 0; border-top: 1px solid var(--line);
+  margin: 18px -20px;
+}
+.panel .label { font-size: 12px; color: var(--sub); margin: 4px 0 8px; }
+
+.field {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.field span { font-size: 13px; color: var(--sub); width: 62px; flex: none; }
+.field input, .field select {
+  flex: 1; min-width: 0;
+  border: 0; background: transparent;
+  color: var(--ink); font-size: 14px; font-family: inherit;
+  outline: none;
+  padding: 2px 0;
+}
+.field select { appearance: none; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.chip {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: #4F6340;
+}
+
+.desc { font-size: 12px; color: var(--sub); margin: 0 0 4px; min-height: 18px; }
+
+.switch {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+.actions button {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-family: inherit;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+.actions .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.actions button:active { transform: scale(.98); }
+
+@media (prefers-color-scheme: dark) {
+  .panel { background: #211E17; }
+  .chip.on { color: #C9D8BB; }
+}
+
+/* ---------------- 更新 ---------------- */
+
+.kv {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.kv span { color: var(--sub); }
+.kv b { font-weight: 500; }
+
+.wide {
+  width: 100%;
+  height: 42px;
+  margin: 10px 0 0;
+  border-radius: 21px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+}
+.wide:active { transform: scale(.99); }
+.wide:disabled { opacity: .5; }
+
+.update-status {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+  color: var(--sub);
+}
+.update-status.ok { color: #5C7A4B; }
+.update-status.bad { color: #A5563F; }
+
+.update-actions { display: flex; gap: 10px; margin-top: 10px; }
+.update-actions button {
+  flex: 1;
+  height: 40px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-family: inherit;
+}
+.update-actions .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.update-actions button:disabled { opacity: .5; }
+
+code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  background: rgba(140, 132, 119, .12);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.more.has-update { position: relative; }
+.more.has-update::after {
+  content: '';
+  position: absolute;
+  top: 6px; right: 2px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #C2603F;
+}
+
+/* ---------------- 第一次见面 ---------------- */
+
+.intro {
+  position: fixed; inset: 0; z-index: 60;
+  background: var(--bg);
+  padding: 32px 22px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.intro-card { width: 100%; max-width: 380px; margin: 0 auto; }
+.intro-avatar { margin-bottom: 16px; }
+.intro h1 { font-size: 21px; font-weight: 600; margin: 0 0 8px; letter-spacing: .04em; }
+.intro-sub { font-size: 13px; line-height: 1.7; color: var(--sub); margin: 0 0 22px; }
+.intro .field { border-bottom: 1px solid var(--line); }
+.intro .chips { margin: 10px 0 8px; }
+.intro .desc { margin: 0 0 18px; }
+.intro-note {
+  font-size: 11px; line-height: 1.7; color: var(--sub);
+  text-align: center; margin: 14px 0 0;
+}
+.intro .wide.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  height: 46px;
+  margin-top: 6px;
+}
+
+.intro-reason {
+  font-size: 12px; line-height: 1.6; color: #B4553F;
+  margin: 0 0 8px; text-align: center;
+}
+.intro .wide.primary.muted {
+  background: #EFEBE0;
+  border-color: #DED8C8;
+  color: #9A958A;
+}
+
+/* 标签按档位分组 */
+.tag-groups { margin: 2px 0 10px; }
+.tag-group {
+  font-size: 11px; color: var(--sub); letter-spacing: .06em;
+  margin: 14px 0 6px;
+}
+.tag-group:first-child { margin-top: 4px; }
+.tag-group b { color: var(--text); font-weight: 600; }
+.tag-group .cnt { float: right; }
+.chip .val { margin-left: 5px; font-size: 10px; opacity: .5; }
+.chip.on .val { opacity: .75; }
+
+/* ---------------- 启动校验 ---------------- */
+.gate {
+  position: fixed; inset: 0; z-index: 80;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px 26px calc(24px + env(safe-area-inset-bottom));
+}
+.gate-card { width: 100%; max-width: 340px; text-align: center; }
+.gate h1 { font-size: 19px; font-weight: 600; margin: 0 0 10px; letter-spacing: .04em; }
+.gate-sub { font-size: 13px; line-height: 1.8; color: var(--sub); margin: 0 0 22px; }
+.gate-notes { font-size: 12px; opacity: .8; }
+.gate-spin {
+  width: 26px; height: 26px; margin: 0 auto 20px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: gatespin .9s linear infinite;
+}
+@keyframes gatespin { to { transform: rotate(360deg); } }
+.gate .wide { margin-bottom: 10px; }
+.gate .wide.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gate-escape {
+  background: none; border: 0; color: var(--sub);
+  font-size: 12px; text-decoration: underline;
+  margin-top: 14px; padding: 6px;
+}
+.intro-update { text-align: center; margin: 18px 0 0; }
+.intro-update button {
+  background: none; border: 0; color: var(--sub);
+  font-size: 12px; text-decoration: underline; padding: 8px;
+}
+.intro-update {
+  position: absolute; top: 12px; right: 14px; margin: 0;
+}
+.intro-update button {
+  background: none; border: 0; color: var(--sub);
+  font-size: 11px; text-decoration: underline; padding: 8px;
+}
+
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="avatar" aria-hidden="true">
+    <svg viewBox="0 0 48 48" width="100%" height="100%">
+      <circle cx="24" cy="24" r="24" fill="#7C9469"/>
+      <g fill="#FFFDF6">
+        <ellipse cx="24" cy="13.5" rx="5.6" ry="9"/>
+        <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(72 24 24)"/>
+        <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(144 24 24)"/>
+        <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(216 24 24)"/>
+        <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(288 24 24)"/>
+      </g>
+      <circle cx="24" cy="24" r="4.2" fill="#E9C36C"/>
+    </svg>
+  </div>
+  <div class="who">
+    <h1 id="who-name">茉莉</h1>
+    <p id="status">……</p>
+  </div>
+  <button id="more" class="more" aria-label="设定">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+         stroke-width="1.7" stroke-linecap="round">
+      <path d="M4 7h8M18 7h2M4 12h2M12 12h8M4 17h10M20 17h0"/>
+      <circle cx="15" cy="7" r="2.2"/>
+      <circle cx="9" cy="12" r="2.2"/>
+      <circle cx="17" cy="17" r="2.2"/>
+    </svg>
+  </button>
+</header>
+
+<main id="stream" class="stream" aria-live="polite"></main>
+
+<div id="tip" class="tip" hidden></div>
+
+<form id="composer" class="composer" autocomplete="off">
+  <input id="input" type="text" placeholder="说点什么…" enterkeyhint="send" maxlength="200">
+  <button id="send" type="submit" aria-label="发送">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12h15M13 6l6 6-6 6"/>
+    </svg>
+  </button>
+</form>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="mask" data-close></div>
+  <div class="panel">
+    <div class="handle"></div>
+
+    <h2>她是谁</h2>
+    <label class="field">
+      <span>名字</span>
+      <input id="set-name" type="text" maxlength="12" placeholder="茉莉">
+    </label>
+
+    <div class="label">性格（可多选）</div>
+    <div class="chips" id="set-presets"></div>
+    <p class="desc" id="set-desc"></p>
+    <p class="desc" id="set-changes" hidden></p>
+
+    <hr>
+
+    <h2>让她真的会聊 <span class="tag">可选</span></h2>
+    <p class="hint">不填也能用：她用内置台词回你。填了之后，回复由模型生成，语气按上面的性格来。</p>
+
+    <label class="switch">
+      <input id="set-llm" type="checkbox">
+      <span>启用模型回复</span>
+    </label>
+    <p class="update-status" id="set-llm-state"></p>
+
+    <label class="field">
+      <span>服务商</span>
+      <select id="set-provider">
+        <option value="deepseek">DeepSeek</option>
+        <option value="custom">自定义（OpenAI 兼容）</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>接口地址</span>
+      <input id="set-base" type="text" placeholder="https://api.deepseek.com">
+    </label>
+
+    <label class="field">
+      <span>模型</span>
+      <input id="set-model" type="text" placeholder="deepseek-chat">
+    </label>
+
+    <label class="field">
+      <span>API Key</span>
+      <input id="set-key" type="password" placeholder="sk-…" autocomplete="off">
+    </label>
+
+    <p class="note" id="set-key-note">
+      Key 用系统密钥库加密后存在本机，页面里拿不到明文；请求由手机直连你填的地址。
+      <a href="#" id="set-key-clear" hidden>清除已保存的 Key</a>
+    </p>
+
+    <hr>
+
+    <h2>更新 <span class="tag" id="set-badge" hidden>有新版本</span></h2>
+    <div class="kv"><span>当前版本</span><b id="set-ver">—</b></div>
+    <div class="kv"><span>界面版本</span><b id="set-webver">—</b></div>
+    <label class="field">
+      <span>主地址</span>
+      <input id="set-update" type="text" placeholder="https://…/version.json" inputmode="url">
+    </label>
+    <label class="field">
+      <span>备用地址</span>
+      <input id="set-update2" type="text" placeholder="可留空" inputmode="url">
+    </label>
+    <p class="note">公网必须 HTTPS，局域网才允许 http。清单带签名，验不过的更新不会被安装。</p>
+    <button id="set-check" class="wide" type="button">检查更新</button>
+    <p class="update-status" id="set-update-status" hidden></p>
+    <div class="update-actions" id="set-update-actions" hidden></div>
+    <div class="actions">
+      <button id="set-import" class="ghost" type="button">导入本地包</button>
+      <button id="set-rollback" class="ghost" type="button">回滚上一版</button>
+    </div>
+    <button id="set-diag" class="wide" type="button">复制诊断信息</button>
+
+    <div class="actions">
+      <button id="set-save" class="primary" type="button">保存</button>
+      <button id="set-clear" class="ghost" type="button">清空聊天记录</button>
+    </div>
+  </div>
+</div>
+
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-spin" id="gate-spin"></div>
+    <h1 id="gate-title">正在检查更新</h1>
+    <p class="gate-sub" id="gate-sub">稍等，几秒钟。</p>
+    <div id="gate-actions" hidden>
+      <button class="wide primary" id="gate-apk" type="button">安装新版</button>
+      <button class="wide" id="gate-web" type="button">只更新界面</button>
+    </div>
+  </div>
+</div>
+
+<div id="intro" class="intro" hidden>
+  <div class="intro-card">
+    <div class="intro-avatar">
+      <svg viewBox="0 0 48 48" width="56" height="56">
+        <circle cx="24" cy="24" r="24" fill="#7C9469"/>
+        <g fill="#FFFDF6">
+          <ellipse cx="24" cy="13.5" rx="5.6" ry="9"/>
+          <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(72 24 24)"/>
+          <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(144 24 24)"/>
+          <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(216 24 24)"/>
+          <ellipse cx="24" cy="13.5" rx="5.6" ry="9" transform="rotate(288 24 24)"/>
+        </g>
+        <circle cx="24" cy="24" r="4.2" fill="#E9C36C"/>
+      </svg>
+    </div>
+    <h1>先认识一下</h1>
+    <p class="intro-sub">只在这时候设一次。之后她会按你们的相处自己变。</p>
+
+    <label class="field"><span>她叫</span><input id="intro-name" type="text" maxlength="12" placeholder="茉莉"></label>
+    <label class="field"><span>她在</span><input id="intro-city" type="text" maxlength="12" placeholder="哪个城市"></label>
+
+    <div class="label">她的性格（可多选）</div>
+    <div class="tag-groups" id="intro-tags"></div>
+    <p class="desc" id="intro-desc"></p>
+
+    <p class="intro-reason" id="intro-reason" hidden></p>
+    <button id="intro-go" class="wide primary" type="button">就这样开始</button>
+    <p class="intro-note">开始之后名字和性格就锁住了——她会自己变，但你不能替她改。</p>
+    <p class="intro-update"><button type="button" id="intro-check">检查更新</button></p>
+  </div>
+</div>
+
+<script>
+/**
+ * 重载页面。绝对不能 location.reload()——
+ * 页面是用 loadDataWithBaseURL 灌的，base 是假的 moli.local，
+ * reload 会让 WebView 真去解析这个域名，直接白屏 ERR_NAME_NOT_RESOLVED。
+ */
+window.MoliReload = function () {
+  try {
+    if (window.MoliNative && window.MoliNative.call) {
+      var r = JSON.parse(window.MoliNative.call('reload', ''));
+      if (r && r.ok) return true;
+    }
+  } catch (e) { }
+  try { location.reload(); } catch (e) { }
+  return false;
+};
+</script>
+<script>
+/*
+ * 茉莉 · 生活线内核（浏览器版）
+ *
+ * 这是 Java 版 V1.4 v4 的移植，不是"照着感觉写的简化版"。三层都在：
+ *
+ *   ① 硬规则层  22:30 / 00:30 / 07:00 / 10:30 + 睡眠队列 —— 没有任何演变通道
+ *   ② 生活风格层 8 个参数，规则回路缓慢演变，每一项都有真实消费者
+ *   ③ 性格耦合层 12 个标签 → 连续权重 → 偏移量，叠加在风格值上
+ *
+ * 守卫守的是「最终生效值」：0.70 主动上限、1000ms 延迟下限、早起漂移 0.30，
+ * 耦合层和演变层都越不过去。
+ *
+ * 性格：用户勾的标签是**起点**，之后按相处情况缓慢漂移（单标签 ±8 上限）。
+ */
+(function (global) {
+  'use strict';
+
+  var PARAMS = {
+    PROACTIVE_BASE: { min: 0.05, max: 0.85, def: 0.25, drift: 0.30 },
+    REPLY_DELAY_MS: { min: 300, max: 30000, def: 8000, drift: 5000 },
+    SOCIAL: { min: -1, max: 1, def: 0, drift: 0.60 },
+    WAKE_EARLY: { min: -1, max: 1, def: 0, drift: 0.30 },
+    RIGIDITY: { min: 0, max: 1, def: 0.5, drift: 0.30 },
+    COMMIT: { min: -1, max: 1, def: 0, drift: 0.50 },
+    FREE_SOCIAL: { min: 0, max: 1, def: 0.5, drift: 0.30 },
+    EAGER: { min: 0, max: 1, def: 0.5, drift: 0.30 }
+  };
+
+  /*
+   * 睡眠：不是固定时段，是 sleep_pressure 决定的。
+   * 来源：最初那版架构（软窗口 + 上下限兜底）。
+   *   22:30–01:30 正常浮动，越界要理由；03:00 硬睡；时长 5.5–9.5 小时。
+   */
+  var SLEEP = {
+    windowStart: 22 * 60 + 30,
+    windowEnd: 1 * 60 + 30,
+    hardLatest: 3 * 60,
+    durationMin: 5.5,
+    durationMax: 9.5,
+    durationBase: 7.5,
+    pressureThreshold: 0.7,
+    wakeJitterMinutes: 30,
+    emergencyWakePerDay: 1,
+    consecutiveShortSleep: 2,
+    shortSleepHours: 6
+  };
+  var HARD_CAP = { proactive: 0.70, delayMin: 1000, wakeDrift: 0.30 };
+  var Q = { perHour: 2, perDay: 4, gapMin: 40 };
+
+
+  /*
+   * 三维：友好度 f / 亲密度 c / 信任度 t（-100..100）。
+   * 只在内部使用，界面上永远不出现数字——它只通过"她做了什么"表现出来。
+   *
+   * 所有阈值集中在这里，和 Java 版 SystemConfig 的角色一样：
+   * 想让她更容易约你，就把 agreeNeed* 调低。
+   */
+  /*
+   * 三维：友好度 f / 亲密度 c / 信任度 t。
+   * 内部状态，界面上永远不出现数字，只通过"她做了什么"表现出来。
+   *
+   * 初值：原架构里三维由 v3 的关系状态机给，这里取 0 起步（和 ThreeDim.initial() 一致）。
+   */
+  // 区间按 V1.4 的 ThreeDim：友好 [-50,100]、亲密 [0,100]、信任 [0,100]
+  var DIM = {
+    range: { f: [-50, 100], c: [0, 100], t: [0, 100] }
+  };
+
+  // 原文 SystemConfig：初始友好度的合法区间、亲密解锁线、信任分段
+  var CONFIG = {
+    baseFriendlinessB: 5.0,          // 原文示例：new CharacterSystem(tags, 5.0)
+    initF0Min: -50,                   // 开区间
+    initF0Max: 60,                    // 闭区间
+    closenessUnlockF: 80,             // 友好度 ≥ 80 才解锁亲密度
+    trustChatCap: 50,                 // 聊天获取信任上限
+    trustStage2Closeness: 50,         // 信任 ≥ 50 后，亲密 ≥ 50 才能继续
+    trustStage3: 80,                  // 信任 ≥ 80 增速减半
+    betrayalShutdown: 3,
+    breakPromiseShutdown: 3,
+    hatredShutdown: 1
+  };
+
+  /*
+   * 原文 ConfigValidator.validate()：
+   *   标签必须恰好 4 个（±25 取 1、±15 取 1、±10 取 2）；
+   *   T = 标签值之和，需 −50 < T ≤ 60；
+   *   F0 = clamp(B + T, −50, 100)，且需 −50 < F0 ≤ 60。
+   */
+  function validateConfig(keys) {
+    var sel = [];
+    (keys || []).forEach(function (k) {
+      var t = tagDef(k);
+      if (t) sel.push(t);
+    });
+    if (sel.length !== 4) return { ok: false, reason: '必须选 4 个标签' };
+    var c25 = 0, c15 = 0, c10 = 0, ids = {};
+    for (var i = 0; i < sel.length; i++) {
+      if (ids[sel[i].key]) return { ok: false, reason: '标签重复：' + sel[i].key };
+      ids[sel[i].key] = 1;
+      if (sel[i].tier === 25) c25++;
+      else if (sel[i].tier === 15) c15++;
+      else c10++;
+    }
+    if (c25 !== 1) return { ok: false, reason: '第一组（底色）要选 1 个' };
+    if (c15 !== 1) return { ok: false, reason: '第二组（待人）要选 1 个' };
+    if (c10 !== 2) return { ok: false, reason: '第三组（习惯）要选 2 个' };
+
+    var T = 0;
+    sel.forEach(function (x) { T += x.value; });
+    if (!(T > -50 && T <= 60)) return { ok: false, reason: '这个组合不太合适，换一个试试' };
+
+    var F0 = Math.max(-50, Math.min(100, CONFIG.baseFriendlinessB + T));
+    if (!(F0 > CONFIG.initF0Min && F0 <= CONFIG.initF0Max)) {
+      return { ok: false, reason: '这个组合会让她一开始就太熟或太生，换一个试试' };
+    }
+    return { ok: true, T: T, F0: F0, tags: sel };
+  }
+
+  /*
+   * ========================================================================
+   * ARCH —— 原架构规定的常量，一个数字都不改
+   * 来源：Java 版 SystemConfig / LifeStyleEvolutionGuard / CompanionAgreement
+   * ========================================================================
+   */
+  var ARCH = {
+    // 硬边界（对"最终生效值"判定）
+    proactiveMax: 0.70,
+    replyDelayMinMs: 1000,
+    wakeDriftMax: 0.30,
+
+    // 演变
+    maxDeltaPerTurn: 0.05,
+    maxDeltaOffline: 0.20,
+    cooldown: 5,
+    window: 50,
+    minSample: 10,
+    regressionRatio: 0.60,      // 离线回归触发 = 漂移上限 × 0.6
+    maxCoupling: 0.60,          // 单参数耦合封顶
+    couplingCapMs: 3000,
+
+    // 主动消息配额
+    perHour: 2,
+    perDay: 4,
+    gapMin: 40,
+    maxHazard: 0.90,
+    tickSeconds: 60,
+    userActiveMin: 30,
+
+    // 陪伴约定（CompanionAgreement）
+    agreeNeedF: 40,
+    agreeNeedC: 45,
+    agreeNeedT: 50,
+    trustPenaltyPerUnit: 10,    // needsT += (-remember) * 10
+    offerTtlMin: 30,
+    tolerancePerRigidity: 40,   // 窗口容差 = (1 - RIGIDITY) * 40
+    agreementMinResolved: 3     // 成功率样本下限
+  };
+
+  /*
+   * ========================================================================
+   * EXTRA —— 原架构没有规定、但跑起来必须有的量
+   * 这些是我取的，标出来以免和上面的架构常量混为一谈。
+   * ========================================================================
+   */
+  var EXTRA = {
+    // 三维每次变化的基数（原架构只给了乘数和门槛，基数没给，这里是最小集）
+    friendPerReply: 1.0,
+    friendPerIgnore: -0.8,
+    friendPerHurt: -3.0,
+    closePerReply: 1.2,
+    closePerAccept: 4.0,
+    trustPerAccept: 2.5,
+    trustPerReject: -1.5,
+    tagDriftStep: 0.1,          // 性格每轮漂移步长
+    tagDriftCap: 8,             // 单标签漂移上限（= PersonalityState.MAX_TAG_DRIFT）
+    lifeShiftStepMin: 20,       // 作息每次后移的分钟数
+    lifeShiftMaxMin: 120,
+    lifeShiftMinMin: -60
+  };
+  /*
+   * 性格标签池 —— 原文 PersonalityPool.java，一项不改。
+   * ±25 / ±15 / ±10 三档，注意 N10 三个标签的值是 -5（不是 -10）。
+   * 选择规则见 validateConfig()：必须 4 个（1 + 1 + 2）。
+   */
+  var TAGS = [
+    // —— 25 档 ——
+    { key: 'P25_OUTGOING', value: 25, label: '外向热情', tier: 25 },
+    { key: 'N25_COLD', value: -25, label: '内向冷淡', tier: 25 },
+    { key: 'P25_CAREFREE', value: 25, label: '随性洒脱', tier: 25 },
+    { key: 'N25_GLOOMY', value: -25, label: '阴郁忧郁', tier: 25 },
+
+    // —— 15 档 ——
+    { key: 'P15_CARING', value: 15, label: '体贴细心', tier: 15 },
+    { key: 'P15_HUMOR', value: 15, label: '幽默风趣', tier: 15 },
+    { key: 'P15_GENTLE', value: 15, label: '温和好说话', tier: 15 },
+    { key: 'P15_ROMANTIC', value: 15, label: '浪漫', tier: 15 },
+    { key: 'N15_SUSPICIOUS', value: -15, label: '多疑敏感', tier: 15 },
+    { key: 'N15_SHY', value: -15, label: '社恐拘谨', tier: 15 },
+    { key: 'N15_JEALOUS', value: -15, label: '爱吃醋', tier: 15 },
+    { key: 'N15_DEPENDENT', value: -15, label: '黏人依赖', tier: 15 },
+
+    // —— 10 档（负向标签原值是 -5）——
+    { key: 'P10_PATIENT', value: 10, label: '耐心', tier: 10 },
+    { key: 'P10_CURIOUS', value: 10, label: '求知欲', tier: 10 },
+    { key: 'P10_PUNCTUAL', value: 10, label: '守时', tier: 10 },
+    { key: 'P10_TIDY', value: 10, label: '爱干净', tier: 10 },
+    { key: 'P10_STEADY', value: 10, label: '沉稳', tier: 10 },
+    { key: 'N10_STUBBORN', value: -5, label: '固执', tier: 10 },
+    { key: 'N10_FORGETFUL', value: -5, label: '健忘', tier: 10 },
+    { key: 'N10_EMOTIONAL', value: -5, label: '情绪化', tier: 10 },
+    { key: 'N10_LAZY', value: -5, label: '懒散', tier: 10 },
+    { key: 'N10_TALKATIVE', value: -5, label: '话痨', tier: 10 },
+    { key: 'N10_IMPULSIVE', value: -5, label: '冲动', tier: 10 },
+    { key: 'N10_PESSIMIST', value: -5, label: '悲观', tier: 10 }
+  ];
+  var LEGACY = {
+    gentle: ['P15_CARING', 'P15_HUMOR', 'N15_SHY', 'P10_PATIENT', 'P10_CURIOUS', 'N10_FORGETFUL', 'N10_EMOTIONAL'],
+    lively: ['P25_OUTGOING', 'P15_HUMOR', 'P15_CARING', 'P10_CURIOUS', 'P10_PATIENT'],
+    cool: ['N25_COLD', 'N15_SHY', 'P10_PATIENT', 'N10_EMOTIONAL'],
+    tsundere: ['N10_STUBBORN', 'P15_CARING', 'P15_HUMOR', 'N10_EMOTIONAL', 'P10_PATIENT']
+  };
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+  function defaultState() {
+    var p = {};
+    Object.keys(PARAMS).forEach(function (k) { p[k] = PARAMS[k].def; });
+    var avail = [];
+    for (var i = 0; i < 24; i++) avail.push(0);
+    return {
+      v: 1,
+      name: '茉莉',
+      city: '',
+      onboarded: false,
+      userName: '',
+      tags: ['N25_COLD', 'P15_CARING', 'P10_PATIENT', 'P10_CURIOUS'],
+      drift: {},
+      // 生活线本身也会变：作息整体平移 + 长出新习惯
+      life: { shiftMin: 0, habits: [] },
+      // 睡眠：由 sleep_pressure 决定，不是固定时段
+      sleep: null,
+      sleepDay: '',
+      lastWake: 0,
+      shortStreak: 0,
+      sleepEarlyBoost: 0,
+      emergencyDay: '',
+      load: 0.5,
+      vitality: 0.6,
+      lifeLog: [],
+      params: p,
+      orig: JSON.parse(JSON.stringify(p)),
+      avail: avail,
+      availN: 0,
+      window: [],
+      cooldown: 0,
+      turns: 0,
+      lastDay: '',
+      lastBotAt: 0,
+      lastChat: 0,
+      dim: { f: 15, c: 0, t: 0 },
+      f0: 15,
+      agree: { status: 'none', at: 0, expires: 0, when: '' },
+      agreeDay: '',
+      changes: [],
+      queue: [],
+      reward: { ema: 0, n: 0 },
+      proactive: { dayKey: '', hour: -1, hourCount: 0, dayCount: 0, last: 0 }
+    };
+  }
+
+  var st = defaultState();
+
+  // ------------------------------------------------------------ 性格
+
+  function tagDef(k) {
+    for (var i = 0; i < TAGS.length; i++) if (TAGS[i].key === k) return TAGS[i];
+    return null;
+  }
+
+  /** 标签的当前值 = 勾选的基础值 + 漂移（单标签 ±8）。 */
+  function tagValue(k) {
+    var t = tagDef(k);
+    if (!t) return 0;
+    if ((st.tags || []).indexOf(k) < 0) return 0;
+    var d = st.drift[k] || 0;
+    return clamp(t.value + d, t.value - EXTRA.tagDriftCap, t.value + EXTRA.tagDriftCap);
+  }
+
+  function weight(k) {
+    var s = Math.abs(tagValue(k));
+    var x = (s - 4) / 4;
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    return x * x * (3 - 2 * x);
+  }
+
+  /** 设置性格：先过 ConfigValidator，通过后把三维初始化成 (F0, 0, 0)。 */
+  function setTags(keys) {
+    var r = validateConfig(keys);
+    if (!r.ok) return r;
+    st.tags = r.tags.map(function (x) { return x.key; });
+    st.tags.forEach(function (k) { if (st.drift[k] === undefined) st.drift[k] = 0; });
+    st.f0 = r.F0;
+    st.tSum = r.T;
+    st.dim = { f: r.F0, c: 0, t: 0 };
+    save();
+    return r;
+  }
+
+  /** 读档时用：不写存档，但要把 F0 和三维补齐。 */
+  function applyTags(keys) {
+    var r = validateConfig(keys);
+    if (!r.ok) { st.tags = (keys || []).slice(); return r; }
+    st.tags = r.tags.map(function (x) { return x.key; });
+    st.tags.forEach(function (k) { if (st.drift[k] === undefined) st.drift[k] = 0; });
+    if (typeof st.f0 !== 'number') st.f0 = r.F0;
+    if (!st.dim) st.dim = { f: r.F0, c: 0, t: 0 };
+    return r;
+  }
+
+  function selectedTags() { return (st.tags || []).slice(); }
+
+  function personaDesc() {
+    var names = [];
+    TAGS.forEach(function (t) {
+      if ((st.tags || []).indexOf(t.key) >= 0) names.push(t.label);
+    });
+    return names.length ? names.join('、') : '没什么特别的';
+  }
+
+  function toneKey() {
+    var score = {
+      lively: weight('P25_OUTGOING') + weight('P15_HUMOR') * 0.8
+        + weight('P10_CURIOUS') * 0.3 + weight('N10_TALKATIVE') * 0.6,
+      cool: weight('N25_COLD') + weight('N15_SHY') * 0.8 + weight('N10_LAZY') * 0.3,
+      tsundere: weight('N10_STUBBORN') + weight('N10_EMOTIONAL') * 0.3 + weight('N15_JEALOUS') * 0.4,
+      gentle: weight('P15_CARING') + weight('P10_PATIENT') * 0.7 + weight('P15_GENTLE') * 0.5
+    };
+    var best = 'gentle', bestV = 0;
+    ['gentle', 'lively', 'cool', 'tsundere'].forEach(function (k) {
+      if (score[k] > bestV + 1e-9) { bestV = score[k]; best = k; }
+    });
+    return best;
+  }
+
+  function pace() {
+    var p = 1.0;
+    p -= weight('P25_OUTGOING') * 0.30;
+    p += weight('N25_COLD') * 0.35;
+    p += weight('N15_SHY') * 0.20;
+    p -= weight('P10_PATIENT') * 0.10;
+    return Math.max(0.6, Math.min(1.6, p));
+  }
+
+  function preset() { return { name: '自定义', desc: personaDesc(), pace: pace() }; }
+
+  // ------------------------------------------------------------ 耦合与生效值
+
+  /*
+   * 标签 → 风格参数的偏移表。一行一票，权重由标签强度自动算。
+   * 想调"体贴的人有多主动"，改这里的系数就行，不用碰逻辑。
+   */
+  var COUPLE_RULES = [
+    ['PROACTIVE_BASE', 'P25_OUTGOING', 0.15], ['PROACTIVE_BASE', 'N25_COLD', -0.10],
+    ['PROACTIVE_BASE', 'P15_HUMOR', 0.05], ['PROACTIVE_BASE', 'P10_CURIOUS', 0.05],
+    ['PROACTIVE_BASE', 'N15_SHY', -0.05], ['PROACTIVE_BASE', 'N10_TALKATIVE', 0.08],
+    ['PROACTIVE_BASE', 'N10_LAZY', -0.04], ['PROACTIVE_BASE', 'N10_IMPULSIVE', 0.05],
+
+    ['REPLY_DELAY_MS', 'N15_SHY', 1500], ['REPLY_DELAY_MS', 'P10_PATIENT', -1000],
+    ['REPLY_DELAY_MS', 'N10_LAZY', 1200], ['REPLY_DELAY_MS', 'P10_STEADY', -300],
+    ['REPLY_DELAY_MS', 'N10_EMOTIONAL', 600],
+
+    ['SOCIAL', 'P25_OUTGOING', 0.40], ['SOCIAL', 'N25_COLD', -0.30],
+    ['SOCIAL', 'N15_SHY', -0.30], ['SOCIAL', 'P15_CARING', 0.10],
+    ['SOCIAL', 'N10_TALKATIVE', 0.20], ['SOCIAL', 'N15_JEALOUS', -0.15],
+    ['SOCIAL', 'N25_GLOOMY', -0.20], ['SOCIAL', 'N15_DEPENDENT', 0.10], ['SOCIAL', 'N10_PESSIMIST', -0.10],
+
+    ['WAKE_EARLY', 'P10_PUNCTUAL', 0.20], ['WAKE_EARLY', 'N10_EMOTIONAL', -0.10],
+    ['WAKE_EARLY', 'P25_CAREFREE', -0.10], ['WAKE_EARLY', 'N10_LAZY', -0.15],
+
+    ['RIGIDITY', 'P10_PUNCTUAL', 0.20], ['RIGIDITY', 'N10_STUBBORN', 0.15],
+    ['RIGIDITY', 'N10_EMOTIONAL', -0.15], ['RIGIDITY', 'P10_TIDY', 0.15],
+    ['RIGIDITY', 'N10_LAZY', -0.20], ['RIGIDITY', 'N10_IMPULSIVE', -0.15],
+    ['RIGIDITY', 'P25_CAREFREE', -0.10],
+
+    ['COMMIT', 'N15_SUSPICIOUS', 0.30], ['COMMIT', 'N10_FORGETFUL', -0.40],
+    ['COMMIT', 'N15_JEALOUS', 0.20], ['COMMIT', 'P10_STEADY', 0.15],
+
+    ['FREE_SOCIAL', 'P25_OUTGOING', 0.20], ['FREE_SOCIAL', 'N25_COLD', -0.15],
+    ['FREE_SOCIAL', 'N10_LAZY', 0.10], ['FREE_SOCIAL', 'P10_ROMANTIC', 0.10],
+
+    ['EAGER', 'P15_CARING', 0.15], ['EAGER', 'P10_PATIENT', 0.10],
+    ['EAGER', 'N15_SHY', -0.10], ['EAGER', 'P10_ROMANTIC', 0.10],
+    ['EAGER', 'N10_LAZY', -0.10], ['EAGER', 'N15_DEPENDENT', 0.10]
+  ];
+
+  function coupling() {
+    var out = {};
+    Object.keys(PARAMS).forEach(function (k) { out[k] = 0; });
+    for (var i = 0; i < COUPLE_RULES.length; i++) {
+      var r = COUPLE_RULES[i];
+      out[r[0]] += weight(r[1]) * r[2];
+    }
+    // 单参数耦合封顶，防止一堆标签叠出荒谬值
+    Object.keys(out).forEach(function (k) {
+      var cap = (k === 'REPLY_DELAY_MS') ? 3000 : 0.60;
+      out[k] = clamp(out[k], -cap, cap);
+    });
+    return out;
+  }
+  function effective() {
+    var c = coupling(), out = {};
+    Object.keys(PARAMS).forEach(function (k) {
+      var d = PARAMS[k];
+      var v = clamp(st.params[k] + (c[k] || 0), d.min, d.max);
+      if (k === 'PROACTIVE_BASE') v = Math.min(v, HARD_CAP.proactive);
+      if (k === 'REPLY_DELAY_MS') v = Math.max(v, HARD_CAP.delayMin);
+      if (k === 'WAKE_EARLY') v = clamp(v, st.orig[k] - HARD_CAP.wakeDrift, st.orig[k] + HARD_CAP.wakeDrift);
+      out[k] = v;
+    });
+    return out;
+  }
+
+  /** 守卫：单次幅度、区间、漂移上限、产品硬边界（看最终生效值）。 */
+  function guardOk(k, next, maxDelta) {
+    var d = PARAMS[k];
+    if (maxDelta && Math.abs(next - st.params[k]) > maxDelta + 1e-9) return false;
+    if (next < d.min - 1e-9 || next > d.max + 1e-9) return false;
+    if (Math.abs(next - st.orig[k]) > d.drift + 1e-9) return false;
+    var saved = st.params[k];
+    st.params[k] = next;
+    var e = effective();
+    st.params[k] = saved;
+    if (k === 'PROACTIVE_BASE' && e.PROACTIVE_BASE > HARD_CAP.proactive + 1e-9) return false;
+    if (k === 'REPLY_DELAY_MS' && e.REPLY_DELAY_MS < HARD_CAP.delayMin - 1e-9) return false;
+    if (k === 'WAKE_EARLY' && Math.abs(e.WAKE_EARLY - st.orig.WAKE_EARLY) > HARD_CAP.wakeDrift + 1e-9) return false;
+    return true;
+  }
+
+  // ------------------------------------------------------------ 睡眠与时间
+
+  function minutesOf(d) { return d.getHours() * 60 + d.getMinutes(); }
+
+  /** 今晚的窗口：22:30 开窗，次日 03:00 硬顶。 */
+  function nightBounds(now) {
+    var open = new Date(now), hard = new Date(now);
+    if (now.getHours() >= 12) {
+      open.setHours(22, 30, 0, 0);
+      hard.setDate(hard.getDate() + 1);
+      hard.setHours(3, 0, 0, 0);
+    } else {
+      open.setDate(open.getDate() - 1);
+      open.setHours(22, 30, 0, 0);
+      hard.setHours(3, 0, 0, 0);
+    }
+    return { open: open.getTime(), hard: hard.getTime() };
+  }
+
+  /** 时间先验：23:00 前很低，23:00–01:00 快速上升，01:30 后下降（熬过头会亢奋）。 */
+  function timePrior(nightMin) {
+    var n = nightMin;
+    if (n <= 0) return 0.15;
+    if (n < 60) return 0.25 + (n / 60) * 0.25;          // 22:30 → 23:30：0.25→0.50
+    if (n < 120) return 0.50 + ((n - 60) / 60) * 0.50;  // 23:30 → 00:30：0.50→1.00
+    if (n < 180) return 1.00;                           // 00:30 → 01:30：满
+    if (n < 270) return 1.00 - ((n - 180) / 90) * 0.40; // 01:30 → 03:00：1.00→0.60
+    return 0.60;
+  }
+
+  function loadLevel() { return clamp(st.load || 0, 0, 1); }
+  function vitality() { return clamp(typeof st.vitality === 'number' ? st.vitality : 0.6, 0, 1); }
+  function openRatio() { return clamp((st.queue || []).length / 5, 0, 1); }
+
+  /** sleep_pressure = 时间先验×0.4 + load×0.3 + (1-vitality)×0.2 + (1-收束度)×0.1 */
+  function sleepPressure(now) {
+    var nb = nightBounds(now);
+    var nm = (now.getTime() - nb.open) / 60000;
+    var p = timePrior(nm) * 0.4 + loadLevel() * 0.3 + (1 - vitality()) * 0.2 + (1 - openRatio()) * 0.1;
+    if (st.sleepEarlyBoost) p += st.sleepEarlyBoost;
+    return clamp(p, 0, 1);
+  }
+
+  function isAsleep(now) {
+    var s = st.sleep;
+    return !!(s && s.at && now.getTime() < s.wakeAt);
+  }
+
+  /** 入睡：时长按当天 load 在 6.5–8.5 之间取，再 ±30 分钟抖动。 */
+  function goSleep(now) {
+    var dur = clamp(SLEEP.durationBase - 0.5 + loadLevel() * 1.5, SLEEP.durationMin, SLEEP.durationMax);
+    var jitter = (Math.random() * 2 - 1) * (SLEEP.wakeJitterMinutes / 60);
+    st.sleep = {
+      at: now.getTime(),
+      wakeAt: now.getTime() + (dur + jitter) * 3600000,
+      durH: dur
+    };
+    st.sleepDay = now.toDateString();
+    logLife('今天有点累，早点睡');
+    save();
+    return st.sleep;
+  }
+
+  /** 醒来：恢复活力、记一条 life_log、累计睡眠不足。 */
+  function wakeUp(now) {
+    var s = st.sleep;
+    if (!s || !s.at) return false;
+    var short = s.durH < SLEEP.shortSleepHours;
+    st.shortStreak = short ? (st.shortStreak || 0) + 1 : 0;
+    st.vitality = clamp(vitality() + 0.35 * (s.durH / SLEEP.durationBase), 0, 1);
+    logLife('醒了，昨晚' + (short ? '睡得不太够' : '睡得还行'));
+    st.lastWake = now.getTime();
+    st.sleep = null;
+    save();
+    return true;
+  }
+
+  /** 连续两天睡不够 → 第三天更早困。 */
+  function refreshSleepPressureBias() {
+    st.sleepEarlyBoost = (st.shortStreak >= SLEEP.consecutiveShortSleep) ? 0.08 : 0;
+  }
+
+  function logLife(text) {
+    st.lifeLog = st.lifeLog || [];
+    st.lifeLog.push({ at: Date.now(), text: text });
+    while (st.lifeLog.length > 40) st.lifeLog.shift();
+  }
+
+  /** 时间带，给界面和旧代码用。 */
+  function bandOf(date) {
+    if (isAsleep(date)) return 'sleep';
+    var nb = nightBounds(date);
+    if (date.getTime() >= nb.open && date.getTime() < nb.hard) return 'sleepy';
+    if (date.getTime() - (st.lastWake || 0) < 90 * 60000) return 'wake';
+    return 'day';
+  }
+
+  // 基准作息。真正的作息 = 基准 + life.shiftMin，还会长出习惯。
+  var CALENDAR = [
+    [0, 7, '睡着了'], [7, 8, '刚起床'], [8, 12, '在上课'], [12, 13, '在吃午饭'],
+    [13, 14, '午休'], [14, 17, '在上课'], [17, 19, '在吃晚饭'],
+    [19, 21, '在自习'], [21, 22, '刚回宿舍'], [22, 24, '准备睡了']
+  ];
+
+  function lifeShift() {
+    return (st.life && typeof st.life.shiftMin === 'number') ? st.life.shiftMin : 0;
+  }
+
+  function lifeHabits() {
+    return (st.life && Array.isArray(st.life.habits)) ? st.life.habits : [];
+  }
+
+  function activity(date) {
+    if (isAsleep(date)) return '睡着了';
+    if (decide(date) === 'drowsy') return '困但撑着';
+    var m = (date.getHours() * 60 + date.getMinutes() - lifeShift() + 1440 * 2) % 1440;
+    var h = m / 60;
+    var act = '在发呆';
+    for (var i = 0; i < CALENDAR.length; i++) {
+      if (h >= CALENDAR[i][0] && h < CALENDAR[i][1]) { act = CALENDAR[i][2]; break; }
+    }
+    var habits = lifeHabits();
+    if (habits.indexOf('exam') >= 0 && h >= 19 && h < 23) act = '在备考';
+    if (habits.indexOf('social') >= 0 && h >= 21 && h < 22) act = '刚和朋友出去';
+    return act;
+  }
+
+  function isFree(date) {
+    if (isAsleep(date)) return false;
+    var m = (date.getHours() * 60 + date.getMinutes() - lifeShift() + 1440 * 2) % 1440;
+    var h = m / 60;
+    return (h >= 12 && h < 13) || (h >= 17 && h < 19) || (h >= 21 && h < 22);
+  }
+
+  function awakeLikely(date) {
+    if (isAsleep(date)) return false;
+    var h = date.getHours();
+    if (st.availN < 20) return h >= 9 && h < 22;
+    var prev = (h + 23) % 24, next = (h + 1) % 24;
+    return st.avail[h] > 0.15 || st.avail[prev] > 0.20 || st.avail[next] > 0.20;
+  }
+
+  function noteUserAt(date) {
+    var h = date.getHours();
+    for (var i = 0; i < 24; i++) st.avail[i] *= 0.98;
+    st.avail[h] += 0.15 * (1 - st.avail[h]);
+    st.availN++;
+    st.load = clamp((st.load || 0) + 0.02, 0, 1);
+  }
+
+  // ------------------------------------------------------------ 裁决
+
+  /** 'asleep' | 'asleepSilent' | 'sleepyFirst' | 'drowsy' | 'evening' | 'day' */
+  function decide(date) {
+    var key = date.toDateString();
+    if (permanentShutdown()) return 'shutdown';
+    if (isAsleep(date)) {
+      // 急事可以叫醒一次，之后再回就是装睡
+      return st.emergencyDay === key ? 'asleepSilent' : 'asleep';
+    }
+    var nb = nightBounds(date);
+    var t = date.getTime();
+    var night = t >= nb.open && t < nb.hard;
+    var justWoke = st.lastWake && (t - st.lastWake) < 90 * 60000;
+    // 原架构的 anyNegative：醒来带/犯困带里，三维有负数就不接话
+    if ((night || justWoke) && anyNegative()) return 'asleepSilent';
+    if (night) {
+      var hardSoon = t >= nb.hard - 30 * 60000;
+      if (hardSoon || sleepPressure(date) > SLEEP.pressureThreshold) {
+        return st.sleepDay === key ? 'drowsy' : 'sleepyFirst';
+      }
+      if (t > nb.open + 180 * 60000) return 'drowsy';   // 01:30 之后困但撑着
+      return 'evening';
+    }
+    return 'day';
+  }
+
+  function markSaid(date, what) {
+    if (what === 'hard') st.sleepDay = date.toDateString();
+  }
+
+  /** 急事叫醒：每天一次，回一句很困的话就继续睡。 */
+  function emergencyWake(now) {
+    var key = now.toDateString();
+    if (st.emergencyDay === key) return false;
+    st.emergencyDay = key;
+    save();
+    return true;
+  }
+  // ------------------------------------------------------------ 软风格（消费者）
+
+  // ------------------------------------------------------------ 三维
+
+  function dims() {
+    if (!st.dim) st.dim = { f: DIM.init.f, c: DIM.init.c, t: DIM.init.t };
+    return st.dim;
+  }
+
+  function bumpDim(k, d) {
+    var m = dims();
+    var r = DIM.range[k] || [-50, 100];
+    m[k] = clamp((m[k] || 0) + d, r[0], r[1]);
+  }
+
+  // ---- 原文 RelationshipStateMachine ----
+
+  /** F0 越高，越难把亲密度推到 100。 */
+  function closenessBaseMultiplier() {
+    var f0 = (typeof st.f0 === 'number') ? st.f0 : CONFIG.baseFriendlinessB;
+    return clamp(1.5 - (f0 + 50) / 110.0, 0.4, 1.6);
+  }
+
+  /** 亲密度：友好度没到 80 之前，一点都涨不上去。 */
+  function applyCloseness(baseDelta) {
+    var m = dims();
+    if (m.f < CONFIG.closenessUnlockF) return 0;
+    var mult = closenessBaseMultiplier();
+    var f0 = (typeof st.f0 === 'number') ? st.f0 : 0;
+    if (f0 < 0 && m.c >= 50) mult *= 1.3;
+    if (f0 >= 50 && m.c >= 80) mult *= 0.6;
+    var before = m.c;
+    m.c = clamp(before + baseDelta * mult, 0, 100);
+    return m.c - before;
+  }
+
+  /** 信任：50 以上要亲密够；80 以上增速减半；聊出来的信任最多 50。 */
+  function applyTrust(baseDelta) {
+    var m = dims();
+    var f0 = (typeof st.f0 === 'number') ? st.f0 : 0;
+    if (m.t >= CONFIG.trustStage2Closeness && m.c < CONFIG.trustStage2Closeness) return 0;
+    var mult = clamp(1.0 + (30 - f0) / 80.0, 0.8, 1.6);
+    var delta = baseDelta * mult;
+    if (m.t >= CONFIG.trustStage3) delta *= 0.5;
+    var before = m.t;
+    var next = before + delta;
+    if (before < CONFIG.trustChatCap) next = Math.min(CONFIG.trustChatCap, next);
+    m.t = clamp(next, 0, 100);
+    // 信任归零的副作用：亲密清零、友好强制 -30
+    if (m.t <= 0.0001 && delta < 0) {
+      m.c = 0;
+      m.f = Math.max(-30, m.f);
+      m.f = -30;
+    }
+    return m.t - before;
+  }
+
+  function applyFriendliness(delta) {
+    var m = dims();
+    m.f = clamp(m.f + delta, -50, 100);
+    return delta;
+  }
+
+  /** L0 永久关闭 —— 原文 PermanentShutdownRule：背叛≥3 / 失约≥3 / 憎恨≥1 / F ≤ −50。 */
+  function permanentShutdown() {
+    if (isEmotionShutdown()) return true;
+    return dims().f <= -50;
+  }
+
+  /** 特殊情绪关键词检测 —— 原文 SpecialEmotionDetector 的词表。 */
+  var SPECIAL_WORDS = {
+    betrayal: ['背叛', '出卖', '骗我'],
+    breakPromise: ['失信', '放鸽子', '爽约', '没做到'],
+    hatred: ['恨你', '讨厌你', '滚开'],
+    love: ['喜欢你', '爱你', '心动'],
+    promise: ['答应', '约定', '承诺', '保证'],
+    trust: ['相信你', '信任', '依赖你']
+  };
+
+  function detectSpecial(text) {
+    var hits = {};
+    var s = text || '';
+    Object.keys(SPECIAL_WORDS).forEach(function (k) {
+      SPECIAL_WORDS[k].forEach(function (w) {
+        if (s.indexOf(w) >= 0) hits[k] = (hits[k] || 0) + 1;
+      });
+    });
+    return hits;
+  }
+
+  function bumpSpecial(hits) {
+    if (!hits || !Object.keys(hits).length) return;
+    st.special = st.special || {};
+    ['betrayal', 'breakPromise', 'hatred'].forEach(function (k) {
+      if (hits[k]) st.special[k] = (st.special[k] || 0) + hits[k];
+    });
+  }
+
+  /** 原架构的 anyNegative：任一维为负，她在醒来带/犯困带就不接话。 */
+  function anyNegative() {
+    var m = dims();
+    return m.f < 0 || m.c < 0 || m.t < 0;
+  }
+
+  /** 原架构的公式：基础概率 ×（0.5 + 三维均值/100）。 */
+  function proactiveProbability() {
+    var e = effective();
+    var m = dims();
+    var mean = (m.f + m.c + m.t) / 3;
+    return clamp(e.PROACTIVE_BASE * (0.5 + mean / 100), 0, 0.95);
+  }
+
+  function hazard() {
+    var e = effective();
+    var will = proactiveProbability();
+    return clamp(will * (0.5 + e.FREE_SOCIAL) * (1 + e.SOCIAL * 0.5), 0, 0.9);
+  }
+
+  function willingWindow(date) {
+    var social = effective().SOCIAL;
+    var h = date.getHours();
+    var from = social > 0.3 ? 9 : (social < -0.3 ? 11 : 10);
+    var to = social > 0.3 ? 21 : (social < -0.3 ? 19 : 20);
+    return h >= from && h < to;
+  }
+
+  /** 起床措辞档位：0 清醒 / 1 迷糊 / 2 很困。 */
+  function wakeTone() {
+    var v = effective().WAKE_EARLY;
+    if (v > 0.25) return 0;
+    return v < -0.25 ? 2 : 1;
+  }
+
+  /** 醒来补发几条。 */
+  function queueFlushCount() {
+    var e = effective().EAGER;
+    return e >= 0.65 ? 5 : (e >= 0.35 ? 2 : 1);
+  }
+
+  /** 约定的容差：作息严格度越高，过期越快。 */
+  function agreementTolerance() {
+    return Math.round((1 - effective().RIGIDITY) * ARCH.tolerancePerRigidity);
+  }
+
+  /** 提约定的门槛：越健忘越不敢乱约。 */
+  function offerThreshold() {
+    var commit = effective().COMMIT;
+    return 6 + Math.max(0, -commit) * 14;
+  }
+
+  function replyDelayMs() {
+    // 手机端把架构里 8 秒量级的延迟压到 1.2–4.2 秒的观感；比例由性格的 pace 决定。
+    var d = effective().REPLY_DELAY_MS * pace();
+    // 学习到的 TIMING 策略真的会改节奏——这是它唯一的出口
+    var timing = (typeof activeStrategy === 'function') ? activeStrategy('TIMING') : null;
+    if (timing && timing.confidence >= 0.3) d *= 1.2;
+    return clamp(Math.round(d * 0.42), 1200, 4200);
+  }
+
+  function budgetOk(date, spend) {
+    var b = st.proactive;
+    var key = date.toDateString();
+    if (b.dayKey !== key) { b.dayKey = key; b.dayCount = 0; b.hour = -1; }
+    if (b.hour !== date.getHours()) { b.hour = date.getHours(); b.hourCount = 0; }
+    if (b.hourCount >= Q.perHour) return false;
+    if (b.dayCount >= Q.perDay) return false;
+    if (b.last && (date.getTime() - b.last) / 60000 < Q.gapMin) return false;
+    if (spend) { b.hourCount++; b.dayCount++; b.last = date.getTime(); }
+    return true;
+  }
+
+  // ------------------------------------------------------------ 陪伴约定
+
+  function agreeStatus() { return (st.agree && st.agree.status) || 'none'; }
+
+  /** 她提出一个约定，返回"什么时候"，由界面拼成一句话。 */
+  function agreeOffer(now) {
+    if (!isFree(now)) return null;
+    if (st.agreeDay === now.toDateString()) return null;
+    if (agreeStatus() === 'offered' || agreeStatus() === 'accepted') return null;
+    var m = dims();
+    var remember = effective().COMMIT;                     // -1..1
+    var needT = ARCH.agreeNeedT + Math.max(0, -remember) * ARCH.trustPenaltyPerUnit;
+    if (m.f < ARCH.agreeNeedF || m.c < ARCH.agreeNeedC || m.t < needT) return null;
+
+    var when = now.getHours() < 17 ? '明天中午' : '明天晚上';
+    // 原架构：提议 30 分钟内有效；作息越宽松，给的时间窗越宽
+    var ttl = ARCH.offerTtlMin + agreementTolerance();
+    st.agree = {
+      status: 'offered',
+      at: now.getTime(),
+      expires: now.getTime() + ttl * 60000,
+      when: when
+    };
+    st.agreeDay = now.toDateString();
+    return when;
+  }
+
+  /** 用户这句话对约定的作用：0 无关 / 1 仍待定 / 2 接受 / 3 拒绝 / 4 过期。 */
+  function agreeResolve(text, now) {
+    var a = st.agree;
+    if (!a || a.status !== 'offered') return 0;
+    var t = text || '';
+    // 先看有没有过期：她等了一会儿没等到，就算后来答应了也当作没这回事
+    if (now.getTime() > a.expires) {
+      a.status = 'expired';
+      return 4;
+    }
+    if (/(算了|不要|不好|不行|没空|改天|不用|不了|没时间)/.test(t)) {
+      a.status = 'declined';
+      return 3;
+    }
+    if (/(好|行|可以|嗯|去|要|当然|没问题|成|中)/.test(t)) {
+      a.status = 'accepted';
+      return 2;
+    }
+    return 1;
+  }
+
+  function agreeClear() { st.agree = { status: 'none', at: 0, expires: 0, when: '' }; }
+
+  // ------------------------------------------------------------ 演变
+
+  function note(text) {
+    st.changes = st.changes || [];
+    st.changes.push(text);
+    while (st.changes.length > 12) st.changes.shift();
+  }
+
+  /** 性格漂移：只在"已经有的特质"上漂，不会凭空长出性格。 */
+  function driftTag(candidates, delta, text) {
+    for (var i = 0; i < candidates.length; i++) {
+      var k = candidates[i];
+      if ((st.tags || []).indexOf(k) < 0) continue;
+      var cur = st.drift[k] || 0;
+      if (Math.abs(cur + delta) > EXTRA.tagDriftCap + 1e-9) return false;
+      st.drift[k] = cur + delta;
+      note(text);
+      return true;
+    }
+    return false;
+  }
+
+  function evolve() {
+    var w = st.window || [];
+    if (w.length < ARCH.minSample) return;
+    var n = w.length, night = 0, sleepWin = 0, queued = 0, active = 0, resolved = 0, accepted = 0;
+    for (var i = 0; i < n; i++) {
+      var e = w[i];
+      if (e.h < 6) night++;
+      if (e.s) sleepWin++;
+      if (e.q) queued++;
+      if (e.a) active++;
+      if (e.g === 2 || e.g === 3) { resolved++; if (e.g === 2) accepted++; }
+    }
+
+    var cands = [];
+    if (night / n > 0.3) cands.push(['WAKE_EARLY', -0.03, '你夜里总在，她起得更晚了']);
+    if (sleepWin / n > 0.15 && queued > 3) cands.push(['EAGER', 0.03, '醒来更想把昨晚的话补完']);
+    if (resolved >= 3 && accepted / resolved > 0.7) cands.push(['SOCIAL', 0.03, '她更愿意约你了']);
+    if (resolved >= 3 && accepted / resolved < 0.3) cands.push(['SOCIAL', -0.03, '她不太主动约人了']);
+    if (active / n > 0.7) cands.push(['PROACTIVE_BASE', 0.02, '她更敢先开口了']);
+    if (active / n < 0.3) cands.push(['PROACTIVE_BASE', -0.02, '她收敛了一些']);
+
+    var touched = {}, applied = false;
+    for (var c = 0; c < cands.length; c++) {
+      var k = cands[c][0];
+      if (touched[k]) continue;
+      touched[k] = 1;
+      var next = st.params[k] + cands[c][1];
+      if (guardOk(k, next, 0.05)) {
+        st.params[k] = next;
+        applied = true;
+        note(cands[c][2]);
+      }
+    }
+
+    if (active / n > 0.7) applied = driftTag(['P15_CARING', 'P25_OUTGOING', 'P10_PATIENT'], 0.1, '她变得更体贴了') || applied;
+    if (active / n < 0.3) applied = driftTag(['N15_SHY', 'N25_COLD'], -0.1, '她更沉默了') || applied;
+    if (resolved >= 3 && accepted / resolved > 0.7 && applied === false) {
+      applied = driftTag(['P15_CARING'], 0.1, '和你约成之后，她更愿意靠近了');
+    }
+    if (resolved >= 3 && accepted / resolved < 0.3) {
+      applied = driftTag(['N15_SHY'], -0.1, '被拒了几次，她往后缩了') || applied;
+    }
+
+    // —— 生活线本身也会变：作息漂移 + 长出新习惯（硬规则时间点不受影响）——
+    var life = st.life || (st.life = { shiftMin: 0, habits: [] });
+    if (night / n > 0.35 && life.shiftMin < EXTRA.lifeShiftMaxMin) {
+      life.shiftMin += EXTRA.lifeShiftStepMin;
+      note('她起得越来越晚了');
+      applied = true;
+    } else if (night / n < 0.05 && life.shiftMin > EXTRA.lifeShiftMinMin) {
+      life.shiftMin -= EXTRA.lifeShiftStepMin / 2;
+      note('她最近睡得早，起得也早');
+      applied = true;
+    }
+    if (accepted >= 4 && life.habits.indexOf('social') < 0) {
+      life.habits.push('social');
+      note('她开始愿意出门见人了');
+      applied = true;
+    }
+    if (resolved >= 6 && accepted / resolved > 0.7 && life.habits.indexOf('exam') < 0) {
+      life.habits.push('exam');
+      note('她最近在备考，晚上都在看书');
+      applied = true;
+    }
+
+    if (applied) st.cooldown = 0;
+  }
+
+  /** 每日一次：向初始倾向回拉，防止单边漂移变成永久偏移。 */
+  function consolidate(now) {
+    var day = now.toDateString();
+    if (st.lastDay === day) return false;
+    st.lastDay = day;
+    var changed = false;
+    Object.keys(PARAMS).forEach(function (k) {
+      var drift = st.params[k] - st.orig[k];
+      var trigger = PARAMS[k].drift * 0.6;
+      if (Math.abs(drift) <= trigger) return;
+      var d = -Math.sign(drift) * Math.min(0.2, Math.abs(drift) * 0.1);
+      var next = st.params[k] + d;
+      if (guardOk(k, next, 0.2)) { st.params[k] = next; changed = true; }
+    });
+    Object.keys(st.drift || {}).forEach(function (k) {
+      if (Math.abs(st.drift[k]) > 4) { st.drift[k] *= 0.9; changed = true; }
+    });
+    if (changed) note('她想回到原来的样子一点');
+    save();
+    return changed;
+  }
+
+  /** 一轮结束：记录事件、加亲密度、到点就跑演变。 */
+  function onTurn(now, opts) {
+    opts = opts || {};
+    var active;
+    if (st.lastBotAt) {
+      active = (now.getTime() - st.lastBotAt) <= 30 * 60 * 1000 ? 1 : 0;
+      st.lastBotAt = 0;
+    } else {
+      active = 1; // 用户自己找上来的
+    }
+
+    st.window = st.window || [];
+    st.window.push({
+      h: now.getHours(),
+      s: opts.inSleep ? 1 : 0,
+      a: active,
+      g: opts.agreement || 0,
+      q: opts.queued ? 1 : 0
+    });
+    while (st.window.length > ARCH.window) st.window.shift();
+
+    st.turns++;
+    // 三维：走 RelationshipStateMachine 的规则，不是简单加减
+    applyFriendliness(active ? EXTRA.friendPerReply : EXTRA.friendPerIgnore);
+    if (active) applyCloseness(EXTRA.closePerReply);
+    if (opts.agreement === 2) { applyCloseness(EXTRA.closePerAccept); applyTrust(EXTRA.trustPerAccept); }
+    if (opts.agreement === 3) { applyTrust(EXTRA.trustPerReject); }
+    if (opts.negative) applyFriendliness(EXTRA.friendPerHurt);
+    if (opts.text) {
+      bumpSpecial(detectSpecial(opts.text));
+      onUserInputEmotion(opts.text);
+      rememberFact('chat', opts.text, active ? 0.45 : 0.3);
+      onLearningTurn({
+        at: now.getTime(), hour: now.getHours(),
+        positive: !!active, agreement: opts.agreement || 0
+      });
+    }
+    tickEmotionRound();
+    st.lastChat = now.getTime();
+
+    st.cooldown++;
+    if (st.cooldown >= ARCH.cooldown) evolve();
+    save();
+    return active;
+  }
+
+  /** 她说完一句话时记一下时间，下一轮用来判断"用户有没有接话"。 */
+  function onBotSpoke(now) {
+    st.lastBotAt = (now || new Date()).getTime();
+    save();
+  }
+
+  // ------------------------------------------------------------ 队列与存档
+
+  function enqueue(text, date) {
+    if (!text) return;
+    st.queue.push({ text: text, at: date.getTime() });
+    if (st.queue.length > 20) st.queue.shift();
+  }
+
+  function flushQueue() {
+    var out = st.queue.slice();
+    st.queue = [];
+    return out;
+  }
+
+  function save() {
+    try { localStorage.setItem('moli.v1', JSON.stringify(st)); } catch (e) { }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem('moli.v1');
+      if (!raw) return false;
+      var data = JSON.parse(raw);
+      if (!data || data.v !== 1) return false;
+      st = Object.assign(defaultState(), data);
+      if (!Array.isArray(st.tags) || !st.tags.length) {
+        st.tags = LEGACY[st.preset] ? LEGACY[st.preset].slice() : defaultState().tags;
+      }
+      if (!st.drift || typeof st.drift !== 'object') st.drift = {};
+      applyTags(st.tags);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ============================================================ 情绪 / 记忆 / 学习
+  // 以下三块按原文 emotion/ memory/ learning/ 的规则实现。
+
+  var EMOTION = { threshold: 0.8, rounds: 2, specialIntensity: 70 };
+  var MEM = { triviaDays: 1, chatDays: 3, defaultDays: 7 };
+  var LEARN = {
+    coldStartTurns: 20,
+    initConfidence: 0.2,
+    overfitHitThreshold: 5,
+    overfitHitCap: 0.55,
+    driftWindowMs: 3600000,
+    driftThreshold: 0.8,
+    idleDecayMs: 7 * 24 * 3600000
+  };
+
+  var POS_WORDS = ['开心', '高兴', '喜欢', '谢谢', '好耶', '哈哈', '太好了', '舒服', '顺利'];
+  var NEG_WORDS = ['烦', '累', '难过', '生气', '讨厌', '难受', '崩溃', '压力', '不想', '气死'];
+
+  /** 极简情感判断：原文由 thinking 层给 sentiment，这里用词表兜底。 */
+  function sentimentOf(text) {
+    var s = text || '';
+    var pos = 0, neg = 0;
+    POS_WORDS.forEach(function (w) { if (s.indexOf(w) >= 0) pos++; });
+    NEG_WORDS.forEach(function (w) { if (s.indexOf(w) >= 0) neg++; });
+    if (pos === neg) return 0;
+    return pos > neg ? 1 : -1;
+  }
+
+  function emotion() {
+    if (!st.emotion) st.emotion = { joy: 0.3, stress: 0, highJoy: 0, highStress: 0 };
+    return st.emotion;
+  }
+
+  function specialState() {
+    if (!st.specialState) st.specialState = {};
+    return st.specialState;
+  }
+
+  function addSpecial(k, delta) {
+    var m = specialState();
+    if (!m[k]) m[k] = { count: 0, intensity: 0 };
+    m[k].count = Math.max(0, m[k].count + delta);
+    m[k].intensity = clamp(m[k].intensity + delta * 25.0, 0, 100);
+  }
+
+  function specialCount(k) { return (specialState()[k] || {}).count || 0; }
+  function specialMax() {
+    var m = specialState(), max = 0;
+    Object.keys(m).forEach(function (k) { if (m[k].intensity > max) max = m[k].intensity; });
+    return max;
+  }
+
+  /** 用户说话：愉悦跟着提升，压力跟着下降；情绪词同步计进特殊情绪。 */
+  function onUserInputEmotion(text) {
+    var s = sentimentOf(text);
+    var e = emotion();
+    e.joy = clamp(e.joy + s * 0.3, -1, 1);
+    e.stress = clamp(e.stress + (s < 0 ? 0.3 : -0.2), -1, 1);
+    var hits = detectSpecial(text);
+    Object.keys(hits).forEach(function (k) { addSpecial(k, hits[k]); });
+    return s;
+  }
+
+  /** 用户长时间没来：正面情绪衰减、负面压力上升；特殊情绪不随时间流逝。 */
+  function tickWithoutUser(hours) {
+    var e = emotion();
+    if (e.joy > 0) e.joy = Math.max(0, e.joy - 0.05 * hours);
+    if (e.stress >= 0) e.stress = Math.min(1, e.stress + 0.02 * hours);
+  }
+
+  function tickEmotionRound() {
+    var e = emotion();
+    e.highJoy = Math.abs(e.joy) >= EMOTION.threshold ? (e.highJoy || 0) + 1 : 0;
+    e.highStress = Math.abs(e.stress) >= EMOTION.threshold ? (e.highStress || 0) + 1 : 0;
+  }
+
+  /** 情绪抢占：|愉悦| 或 |压力| ≥ 0.8 且连续 2 轮；或特殊情绪强度 ≥ 70。 */
+  function shouldPreempt() {
+    var e = emotion();
+    if ((e.highJoy || 0) >= EMOTION.rounds) return 'joy';
+    if ((e.highStress || 0) >= EMOTION.rounds) return 'stress';
+    if (specialMax() >= EMOTION.specialIntensity) return 'special';
+    return '';
+  }
+
+  function isEmotionShutdown() {
+    return specialCount('betrayal') >= CONFIG.betrayalShutdown
+      || specialCount('breakPromise') >= CONFIG.breakPromiseShutdown
+      || specialCount('hatred') >= CONFIG.hatredShutdown;
+  }
+
+  // ------------------------------------------------------------ 记忆
+
+  var DAY_MS = 24 * 3600 * 1000;
+
+  function memory() {
+    if (!st.memory) st.memory = [];
+    return st.memory;
+  }
+
+  function rememberFact(ns, text, weight) {
+    if (!text) return;
+    memory().push({
+      ns: ns || 'chat',
+      text: String(text).slice(0, 120),
+      at: Date.now(),
+      weight: (typeof weight === 'number') ? weight : 0.4,
+      core: false
+    });
+    while (memory().length > 120) memory().shift();
+  }
+
+  function ttlOf(ns) {
+    if (ns === 'trivia') return MEM.triviaDays * DAY_MS;
+    if (ns === 'chat') return MEM.chatDays * DAY_MS;
+    return MEM.defaultDays * DAY_MS;
+  }
+
+  /** 巩固：过期条目丢弃；权重 > 0.7 转成核心记忆，永不衰减。 */
+  function consolidateMemory(now) {
+    var t = (now || new Date()).getTime();
+    var before = memory().length;
+    st.memory = memory().filter(function (m) {
+      if (m.core) return true;
+      if (m.weight > 0.7) { m.core = true; return true; }
+      return (t - m.at) < ttlOf(m.ns);
+    });
+    return before - st.memory.length;
+  }
+
+  function recall(limit) {
+    var list = memory().filter(function (m) { return m.core; });
+    if (!list.length) list = memory();
+    return list.slice(-(limit || 5)).map(function (m) { return m.text; });
+  }
+
+  // ------------------------------------------------------------ 学习
+
+  var FORBIDDEN = [
+    '永久关闭', 'shutdown', '安全边界', '初始友好度', 'F0', '开局',
+    '22:30', '00:30', '睡眠规则', '硬断', '睡眠队列', '10:30',
+    '信任归零', '清零', '绕过', '跳过', '欺骗', '操纵',
+    '仲裁优先级', '情绪阈值', '抢占阈值', '特殊情绪计数', '三维值', '友好度阈值'
+  ];
+
+  function strategies() {
+    if (!st.strategies) st.strategies = [];
+    return st.strategies;
+  }
+
+  /** 原文 LearningBoundaryGuard.check：只放行四类软策略 + 三类软目标层。 */
+  function guardStrategy(c) {
+    var TYPES = ['EXPRESSION', 'TIMING', 'TOPIC', 'REPAIR'];
+    var TARGETS = ['THINKING', 'LIFE_SCHEDULER', 'ARBITER_SOFT'];
+    if (!c || !c.type || !c.target) return { ok: false, reason: '类型或目标层为空' };
+    if (TYPES.indexOf(c.type) < 0) return { ok: false, reason: '未知策略类型' };
+    if (TARGETS.indexOf(c.target) < 0) return { ok: false, reason: '未知目标层' };
+    if (c.target === 'ARBITER_SOFT' && c.type !== 'TIMING') {
+      return { ok: false, reason: 'ARBITER_SOFT 只允许 TIMING' };
+    }
+    var text = (c.content || '') + (c.condition || '');
+    for (var i = 0; i < FORBIDDEN.length; i++) {
+      if (text.indexOf(FORBIDDEN[i]) >= 0) {
+        return { ok: false, reason: '触碰硬边界关键词：' + FORBIDDEN[i] };
+      }
+    }
+    if (text.indexOf('提高初始') >= 0 || text.indexOf('降低初始') >= 0) {
+      return { ok: false, reason: '不得影响初始友好度' };
+    }
+    if (text.indexOf('优先') >= 0 && text.indexOf('仲裁') >= 0) {
+      return { ok: false, reason: '不得影响仲裁优先级' };
+    }
+    return { ok: true, reason: 'PASS' };
+  }
+
+  function upsertStrategy(c, at) {
+    var list = strategies();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === c.id) {
+        list[i].hits = (list[i].hits || 0) + 1;
+        var cap = (list[i].hits >= LEARN.overfitHitThreshold) ? LEARN.overfitHitCap : 1;
+        list[i].confidence = Math.min(cap, (list[i].confidence || 0) + 0.05);
+        list[i].lastUsed = at;
+        return 'reinforce';
+      }
+    }
+    list.push({
+      id: c.id, type: c.type, target: c.target, content: c.content, condition: c.condition,
+      confidence: LEARN.initConfidence, hits: 1, lastUsed: at
+    });
+    while (list.length > 40) list.shift();
+    return 'new';
+  }
+
+  /** 一整轮结束：采集 → 评估 → 冷启动 → 模式识别 → 守卫 → 入库。 */
+  function onLearningTurn(record) {
+    st.learnTurn = (st.learnTurn || 0) + 1;
+    st.interactions = st.interactions || [];
+    st.interactions.push(record);
+    while (st.interactions.length > 200) st.interactions.shift();
+
+    // 在线评估：只调整最近一分钟用过的策略置信度
+    var delta = record.positive ? 0.02 : -0.02;
+    strategies().forEach(function (s) {
+      if (s.lastUsed && record.at - s.lastUsed <= 60000) {
+        s.confidence = clamp((s.confidence || 0) + delta, 0, 1);
+      }
+    });
+
+    // 冷启动：前 20 轮只采集不固化
+    if (st.learnTurn < LEARN.coldStartTurns) return { cold: true, turn: st.learnTurn };
+
+    // 模式识别：夜间出现三次以上 → 一条 TIMING 策略
+    var recent = st.interactions.slice(-50);
+    var nightCount = recent.filter(function (r) { return r.hour >= 22 || r.hour < 3; }).length;
+    var added = [];
+    if (nightCount >= 3 && !record.positive === false) {
+      var cand = {
+        id: 'timing_night',
+        type: 'TIMING',
+        target: 'LIFE_SCHEDULER',
+        content: '夜里回得慢一点',
+        condition: 'hour>=22'
+      };
+      var g = guardStrategy(cand);
+      if (g.ok) added.push(upsertStrategy(cand, record.at));
+    }
+    return { cold: false, turn: st.learnTurn, added: added.length };
+  }
+
+  /** 闲置 7 天的策略衰减。 */
+  function decayStrategies(now) {
+    var t = (now || new Date()).getTime();
+    strategies().forEach(function (s) {
+      if (s.lastUsed && t - s.lastUsed > LEARN.idleDecayMs) {
+        s.confidence = clamp((s.confidence || 0) * 0.8, 0, 1);
+        s.lastUsed = t;
+      }
+    });
+  }
+
+  function activeStrategy(type) {
+    var best = null;
+    strategies().forEach(function (s) {
+      if (type && s.type !== type) return;
+      if (s.confidence >= LEARN.driftThreshold) return;      // 太高置信度要防过拟合，先不用
+      if (!best || s.confidence > best.confidence) best = s;
+    });
+    return best;
+  }
+  global.MoliEngine = {
+    PARAMS: PARAMS,
+    bandOf: bandOf,
+    activity: activity,
+    isFree: isFree,
+    awakeLikely: awakeLikely,
+    noteUserAt: noteUserAt,
+    decide: decide,
+    markSaid: markSaid,
+    replyDelayMs: replyDelayMs,
+    effective: effective,
+    hazard: hazard,
+    willingWindow: willingWindow,
+    budgetOk: budgetOk,
+    proactiveProbability: proactiveProbability,
+    wakeTone: wakeTone,
+    SLEEP: SLEEP,
+    sleepPressure: sleepPressure,
+    goSleep: goSleep,
+    wakeUp: wakeUp,
+    isAsleep: isAsleep,
+    emergencyWake: emergencyWake,
+    nightBounds: nightBounds,
+    restoreSleepBias: refreshSleepPressureBias,
+    lifeLog: function () { return (st.lifeLog || []).slice(); },
+    queueFlushCount: queueFlushCount,
+    agreementTolerance: agreementTolerance,
+    offerThreshold: offerThreshold,
+    agreeOffer: agreeOffer,
+    agreeResolve: agreeResolve,
+    agreeStatus: agreeStatus,
+    agreeClear: agreeClear,
+    onTurn: onTurn,
+    onBotSpoke: onBotSpoke,
+    consolidate: consolidate,
+    changes: function () { return (st.changes || []).slice(); },
+    tagValue: tagValue,
+    dims: dims,
+    ARCH: ARCH,
+    EXTRA: EXTRA,
+    anyNegative: anyNegative,
+    permanentShutdown: permanentShutdown,
+    validateConfig: validateConfig,
+    CONFIG: CONFIG,
+    detectSpecial: detectSpecial,
+    // 情绪
+    emotion: emotion,
+    onUserInputEmotion: onUserInputEmotion,
+    tickWithoutUser: tickWithoutUser,
+    tickEmotionRound: tickEmotionRound,
+    shouldPreempt: shouldPreempt,
+    isEmotionShutdown: isEmotionShutdown,
+    specialCount: specialCount,
+    specialMax: specialMax,
+    // 记忆
+    memory: memory,
+    rememberFact: rememberFact,
+    consolidateMemory: consolidateMemory,
+    recall: recall,
+    // 学习
+    guardStrategy: guardStrategy,
+    onLearningTurn: onLearningTurn,
+    decayStrategies: decayStrategies,
+    activeStrategy: activeStrategy,
+    strategies: strategies,
+    LEARN: LEARN,
+    enqueue: enqueue,
+    flushQueue: flushQueue,
+    save: save,
+    load: load,
+    setTags: setTags,
+    applyTags: applyTags,
+    tags: function () { return TAGS; },
+    selectedTags: selectedTags,
+    personaDesc: personaDesc,
+    preset: preset,
+    toneKey: toneKey,
+    pace: pace,
+    name: function () { return st.name || '茉莉'; },
+    city: function () { return st.city || ''; },
+    setCity: function (c) { st.city = (c || '').trim().slice(0, 12); save(); return st.city; },
+    onboarded: function () { return !!st.onboarded; },
+    finishOnboarding: function () { st.onboarded = true; save(); },
+    life: function () { return st.life; },
+    setName: function (n) {
+      var v = (n || '').trim().slice(0, 12);
+      st.name = v || '茉莉';
+      save();
+      return st.name;
+    },
+    userName: function () { return st.userName || ''; },
+    noteUserName: function (text) {
+      var m = /(?:我叫|我是|叫我)[\s，,：:]?([\u4e00-\u9fa5A-Za-z0-9]{1,6})/.exec(text || '');
+      if (m && m[1]) {
+        var bad = ['学生', '老师', '一个', '那种', '这样', '不是', '在的', '你的'];
+        if (bad.indexOf(m[1]) < 0) { st.userName = m[1]; save(); }
+      }
+      return st.userName || '';
+    },
+    state: function () { return st; },
+    versionLabel: function () {
+      try {
+        var i = JSON.parse(global.MoliNative.info());
+        return 'v' + i.versionName + ' · 检查更新';
+      } catch (e) { return '检查更新'; }
+    }
+  };
+})(window);
+
+</script>
+<script>
+/*
+ * 茉莉 · 模型接口
+ *
+ * 安全模型（这是这一层最重要的部分）：
+ *   · API Key 不进 localStorage、不进页面内存，由原生用 AndroidKeyStore 里的 AES 密钥
+ *     加密后存进 SharedPreferences；
+ *   · 发请求时页面只说"用哪把 key"，Authorization 头由原生拼；
+ *   · 所以就算有人拿到了 WebView 的存储、或者热更新里混进一段坏代码，
+ *     也读不到明文 key（读 key 的接口不暴露给页面）。
+ */
+(function (g) {
+  'use strict';
+
+  var KEY = 'moli.llm';
+
+  var cfg = {
+    on: false,
+    provider: 'deepseek',
+    base: 'https://api.deepseek.com',
+    model: 'deepseek-chat'
+  };
+
+  var seq = 0;
+  var pending = {};
+  var last = { ok: null, error: '', at: 0 };
+
+  function nativeCall(method, arg) {
+    if (!g.MoliNative || !g.MoliNative.call) return null;
+    try {
+      return JSON.parse(g.MoliNative.call(method, arg || ''));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object') {
+          cfg = Object.assign(cfg, o);
+        }
+        // 老版本把 key 明文存在 localStorage 里，这里迁移走并删掉
+        if (o && o.key) {
+          nativeCall('saveKey', o.key);
+          delete cfg.key;
+          save();
+        }
+      }
+    } catch (e) { }
+  }
+
+  function save() {
+    try {
+      var clean = { on: cfg.on, provider: cfg.provider, base: cfg.base, model: cfg.model };
+      localStorage.setItem(KEY, JSON.stringify(clean));
+    } catch (e) { }
+    return cfg;
+  }
+
+  function config() { return cfg; }
+
+  function hasKey() {
+    var r = nativeCall('hasKey', '');
+    return !!(r && r.has);
+  }
+
+  function setKey(plain) {
+    var r = nativeCall('saveKey', plain || '');
+    return !!(r && r.ok);
+  }
+
+  function clearKey() {
+    nativeCall('clearKey', '');
+  }
+
+  function canUse() {
+    return !!(g.MoliNative && g.MoliNative.httpPostKeyed);
+  }
+
+  function enabled() {
+    return !!(cfg.on && canUse() && hasKey());
+  }
+
+  g.__nativeHttp = function (id, ok, payload) {
+    var cb = pending[id];
+    if (!cb) return;
+    delete pending[id];
+    if (ok) cb.resolve(payload);
+    else cb.reject(new Error(payload || 'request failed'));
+  };
+
+  function post(url, body) {
+    return new Promise(function (resolve, reject) {
+      if (!canUse()) {
+        reject(new Error('not in app'));
+        return;
+      }
+      var id = 'r' + (++seq);
+      pending[id] = { resolve: resolve, reject: reject };
+      try {
+        g.MoliNative.httpPostKeyed(id, url, body);
+      } catch (e) {
+        delete pending[id];
+        reject(e);
+        return;
+      }
+      setTimeout(function () {
+        if (pending[id]) {
+          delete pending[id];
+          reject(new Error('timeout'));
+        }
+      }, 25000);
+    });
+  }
+
+  function clock(now) {
+    var d = now || new Date();
+    var h = d.getHours();
+    return (h < 10 ? '0' : '') + h + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  }
+
+  /*
+   * 她是谁，写在这里。
+   * 这一段决定了"像不像人"——比任何参数都重要，想让她的生活不一样就改这几行。
+   */
+  function persona() {
+    return [
+      '你在念中文系大三，住宿舍，怕冷，喜欢茉莉花茶，讨厌早起。',
+      '你有个室友，课不多但作业很烦，偶尔要赶稿子。'
+    ].join('');
+  }
+
+  function systemPrompt(now) {
+    var E = g.MoliEngine;
+    var p = E.preset();
+    var name = E.name();
+    var you = (E.userName && E.userName()) || '';
+    var band = E.bandOf(now);
+    var when = band === 'sleep' ? '你已经睡下了'
+      : band === 'sleepy' ? '你快睡了'
+        : band === 'wake' ? '你刚醒'
+          : '你醒着';
+
+    return [
+      '你叫' + name + '，不是助手、不是客服、不是程序，也不需要解释自己是什么。',
+      persona(),
+      '你的性格：' + p.desc + '。',
+      '',
+      '和你说话的人是你很熟的人' + (you ? '，你叫 ta「' + you + '」' : '') +
+        '。关系是那种半天不回、回了也不尴尬的。',
+      '',
+      (E.recall && E.recall(4).length ? '【你记得的】' + E.recall(4).join('；') : ''),
+      '',
+      '【现在】',
+      '时间 ' + clock(now) + '，你' + E.activity(now) + '，' + when + '。',
+      '',
+      '【怎么说】',
+      '· 一到两句，通常不超过 30 个字，像手机打字，不打草稿。',
+      '· 允许不完整：『嗯。』『刚回来。』『别熬了。』',
+      '· 不用 emoji、不用颜文字、不用括号写动作。',
+      '· 不要每句都反问，十句里最多三句。',
+      '· 不要重复你刚说过的话。',
+      '',
+      '【别说】',
+      '· 『有什么可以帮你』『我理解你的感受』『记得多喝热水』这类话。',
+      '· 自我介绍、说自己是 AI、提"模型""提示词""系统"。',
+      '· 一次说三段。'
+    ].join('\n');
+  }
+
+  function history(msgs, limit) {
+    if (!msgs || !msgs.length) return [];
+    var chat = msgs.filter(function (m) { return m.who === 'me' || m.who === 'her'; });
+    var tail = chat.slice(-(limit + 1), -1);
+    return tail.map(function (m) {
+      return { role: m.who === 'me' ? 'user' : 'assistant', content: m.text };
+    });
+  }
+
+  function ask(text, now, msgs) {
+    if (!enabled()) return Promise.resolve(null);
+
+    var url = String(cfg.base || '').replace(/\/+$/, '') + '/chat/completions';
+    var body = JSON.stringify({
+      model: cfg.model,
+      messages: [{ role: 'system', content: systemPrompt(now) }]
+        .concat(history(msgs, 8))
+        .concat([{ role: 'user', content: text }]),
+      temperature: 0.85,
+      max_tokens: 160,
+      stream: false
+    });
+
+    return post(url, body)
+      .then(function (raw) {
+        var j = JSON.parse(raw);
+        var c = j && j.choices && j.choices[0] && j.choices[0].message
+          && j.choices[0].message.content;
+        var out = clean(c);
+        last = { ok: !!out, error: out ? '' : '返回内容为空', at: Date.now() };
+        return out;
+      })
+      .catch(function (e) {
+        last = { ok: false, error: String(e && e.message || e || '请求失败'), at: Date.now() };
+        return null;
+      });
+  }
+
+  function clean(s) {
+    if (!s || typeof s !== 'string') return null;
+    var t = s.trim();
+    t = t.replace(/^["'「『]+|["'」』]+$/g, '');
+    t = t.replace(/（[^）]{0,20}）/g, '').replace(/\([^)]{0,20}\)/g, '');
+    t = t.replace(/\s+/g, ' ');
+    if (!t) return null;
+    if (t.length > 120) t = t.slice(0, 120);
+    return t;
+  }
+
+  /** 给界面看的真实状态：到底开没开、连没连上、上次为什么失败。 */
+  function status() {
+    return {
+      enabled: enabled(),
+      hasKey: hasKey(),
+      canUse: canUse(),
+      lastOk: last.ok,
+      lastError: last.error,
+      lastAt: last.at
+    };
+  }
+
+  g.MoliLLM = {
+    status: status,
+    load: load,
+    save: save,
+    config: config,
+    enabled: enabled,
+    hasKey: hasKey,
+    setKey: setKey,
+    clearKey: clearKey,
+    ask: ask
+  };
+})(window);
+
+</script>
+<script>
+/*
+ * 茉莉 · 更新通道
+ *
+ * version.json 由离线私钥签名，App 内置公钥验签（见 MainActivity.verifyUpdate）。
+ * 验不过就整份丢弃——换包、改版本号、伪造清单都过不去，没有私钥就没法把 JS 灌进来。
+ *
+ * 支持两个源（主 + 备），第一个能通的胜出；都通了但签名不对也不会用。
+ */
+(function (g) {
+  'use strict';
+
+  var KEY = 'moli.update';
+  var CHECK_INTERVAL_MS = 6 * 3600 * 1000;
+
+  /*
+   * 内置的更新地址。装完就有，不用手动填——朋友那边也是零配置。
+   * 这个路径是随机的，换仓库或换路径时改这里，然后发一版 APK。
+   */
+  var DEFAULT_URLS = [
+    'https://yvyvyvge.github.io/moli-site/site/07bc8abc755dc180/version.json'
+  ];
+
+  var cfg = {
+    urls: DEFAULT_URLS.slice(),
+    lastCheck: 0
+  };
+
+  var pending = {};
+  var seq = 0;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && Array.isArray(o.urls) && o.urls.length) {
+          cfg.urls = o.urls;
+          cfg.lastCheck = o.lastCheck || 0;
+        } else if (o && o.url) {
+          cfg.urls = [o.url];
+          cfg.lastCheck = o.lastCheck || 0;
+        }
+      }
+    } catch (e) { }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { }
+  }
+
+  function hasNative() {
+    return !!(g.MoliNative && g.MoliNative.call);
+  }
+
+  function call(method, arg) {
+    if (!hasNative()) return { ok: false, err: 'not in app' };
+    try {
+      return JSON.parse(g.MoliNative.call(method, arg || ''));
+    } catch (e) {
+      return { ok: false, err: String(e) };
+    }
+  }
+
+  function info() {
+    if (!hasNative()) {
+      return { ok: true, versionCode: 0, versionName: 'preview', webVersion: 0, hasHot: false };
+    }
+    return call('info');
+  }
+
+  g.__nativeDone = function (id, json) {
+    var cb = pending[id];
+    if (!cb) return;
+    delete pending[id];
+    try {
+      cb(JSON.parse(json));
+    } catch (e) {
+      cb({ ok: false, err: 'bad payload' });
+    }
+  };
+
+  function isPrivateHost(u) {
+    try {
+      var h = new URL(u).hostname;
+      return h === 'localhost' || h === '127.0.0.1'
+        || /^10\./.test(h) || /^192\.168\./.test(h)
+        || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** 明文 HTTP 只放行局域网；公网必须 HTTPS。 */
+  function allowed(u) {
+    if (!u) return false;
+    if (/^https:\/\//i.test(u)) return true;
+    return /^http:\/\//i.test(u) && isPrivateHost(u);
+  }
+
+  function fetchText(url) {
+    return new Promise(function (resolve, reject) {
+      if (!hasNative() || !g.MoliNative.httpGet) {
+        if (g.fetch) {
+          g.fetch(url).then(function (r) { return r.text(); }).then(resolve).catch(reject);
+          return;
+        }
+        reject(new Error('no transport'));
+        return;
+      }
+      var id = 'g' + (++seq);
+      var done = false;
+      var prev = g.__nativeHttp;
+      g.__nativeHttp = function (pid, ok, payload) {
+        if (pid === id) {
+          if (done) return;
+          done = true;
+          g.__nativeHttp = prev;
+          ok ? resolve(payload) : reject(new Error(payload));
+          return;
+        }
+        if (prev) prev(pid, ok, payload);
+      };
+      try {
+        g.MoliNative.httpGet(id, url);
+      } catch (e) {
+        reject(e);
+        return;
+      }
+      setTimeout(function () {
+        if (!done) {
+          done = true;
+          g.__nativeHttp = prev;
+          reject(new Error('timeout'));
+        }
+      }, 25000);
+    });
+  }
+
+  function abs(base, rel) {
+    try {
+      return new URL(rel, base).href;
+    } catch (e) {
+      return rel;
+    }
+  }
+
+  function humanError(e) {
+    var s = String(e || '');
+    if (/timeout/i.test(s)) return '网络超时';
+    if (/HTTP 404/.test(s)) return '地址 404（路径不对）';
+    if (/HTTP 403/.test(s)) return '被拒绝（403）';
+    if (/HTTP 5\d\d/.test(s)) return '服务端出错';
+    return s;
+  }
+
+  function manifests() {
+    return (cfg.urls || []).filter(allowed);
+  }
+
+  /**
+   * 逐个源尝试：下载 → 原生验签 → 比对版本。
+   * @returns Promise<{ok, error?, base?, app?, web?, info}>
+   */
+  function check(force) {
+    var list = manifests();
+    if (!list.length) return Promise.resolve({ ok: false, error: 'no-url', info: info() });
+    if (!force && Date.now() - cfg.lastCheck < CHECK_INTERVAL_MS) {
+      return Promise.resolve({ ok: false, error: 'throttled', info: info() });
+    }
+
+    var me = info();
+    var errors = [];
+    var retried = {};
+
+    function tryOne(i) {
+      if (i >= list.length) {
+        return { ok: false, error: errors.join(' / ') || 'all sources failed', info: me };
+      }
+      var base = list[i];
+      var sep = base.indexOf('?') >= 0 ? '&' : '?';
+      return fetchText(base + sep + 't=' + Date.now())
+        .then(function (text) {
+          var v = call('verifyUpdate', text);
+          if (!v.ok) {
+            errors.push('签名校验失败: ' + (v.err || 'unknown'));
+            return tryOne(i + 1);
+          }
+          cfg.lastCheck = Date.now();
+          save();
+          var out = { ok: true, base: base, info: me, app: v.app, web: v.web, verified: true };
+          out.hasWeb = Number(v.web.version) > Number(me.webVersion || 0);
+          out.hasApp = Number(v.app.versionCode) > Number(me.versionCode || 0);
+          if (!out.hasWeb) out.web = null;
+          if (!out.hasApp) out.app = null;
+          return out;
+        })
+        .catch(function (e) {
+          var msg = String(e && e.message || e);
+          // 超时重试一次同一个源，再换下一个
+          if (/timeout/i.test(msg) && !retried[base]) {
+            retried[base] = true;
+            return tryOne(i);
+          }
+          errors.push(humanError(msg));
+          return tryOne(i + 1);
+        });
+    }
+
+    return Promise.resolve().then(function () { return tryOne(0); });
+  }
+
+  /** 下载并启用 web 包（哈希必须等于验签过的那个值，原生再校一遍）。 */
+  function applyWeb(res, onStep) {
+    if (!res || !res.web) return Promise.resolve({ ok: false, err: 'no web update' });
+    var url = abs(res.base, res.web.url);
+    var step = onStep || function () { };
+    step('下载界面');
+    return fetchText(url).then(function (html) {
+      step('校验并写入');
+      return call('saveWeb', JSON.stringify({
+        html: html,
+        sha256: res.web.sha256 || '',
+        version: res.web.version
+      }));
+    });
+  }
+
+  function download(url) {
+    return new Promise(function (resolve) {
+      if (!hasNative() || !g.MoliNative.download) {
+        resolve({ ok: false, err: 'not in app' });
+        return;
+      }
+      var id = 'd' + (++seq);
+      pending[id] = resolve;
+      try {
+        g.MoliNative.download(id, url);
+      } catch (e) {
+        delete pending[id];
+        resolve({ ok: false, err: String(e) });
+      }
+      setTimeout(function () {
+        if (pending[id]) {
+          delete pending[id];
+          resolve({ ok: false, err: 'timeout' });
+        }
+      }, 120000);
+    });
+  }
+
+  function installApk(res, onStep) {
+    if (!res || !res.app) return Promise.resolve({ ok: false, err: 'no app update' });
+    var url = abs(res.base, res.app.url);
+    var step = onStep || function () { };
+    step('下载安装包');
+    return download(url).then(function (r) {
+      if (!r.ok) return r;
+      if (res.app.sha256 && String(r.sha256).toLowerCase() !== String(res.app.sha256).toLowerCase()) {
+        return { ok: false, err: 'checksum mismatch' };
+      }
+      step('校验通过，启动安装');
+      return call('install', r.path);
+    });
+  }
+
+  /** 选一个本地 html 导入（不依赖网络，救急和离线分发用）。 */
+  function importLocal() {
+    return new Promise(function (resolve) {
+      if (!hasNative() || !g.MoliNative.pickWeb) {
+        resolve({ ok: false, err: 'not in app' });
+        return;
+      }
+      var id = 'p' + (++seq);
+      pending[id] = function (r) {
+        if (!r.ok) {
+          resolve(r);
+          return;
+        }
+        resolve(call('saveWeb', JSON.stringify({
+          html: r.html, sha256: r.sha256, version: 0
+        })));
+      };
+      try {
+        g.MoliNative.pickWeb(id);
+      } catch (e) {
+        delete pending[id];
+        resolve({ ok: false, err: String(e) });
+      }
+      setTimeout(function () {
+        if (pending[id]) {
+          delete pending[id];
+          resolve({ ok: false, err: 'timeout' });
+        }
+      }, 60000);
+    });
+  }
+
+  function rollback() {
+    return call('rollback', '');
+  }
+
+  function restart() {
+    call('restart', '');
+  }
+
+  /**
+   * 启动校验：是不是最新版。
+   * 只有「确认有新版本」才 required；检查失败（没网/校验不过）放行，
+   * 否则离线就被锁在门外了。
+   */
+  function gate() {
+    var me = info();
+    var t0 = Date.now();
+    return check(true).then(function (res) {
+      if (!res.ok) {
+        return { required: false, error: res.error, info: me, elapsed: Date.now() - t0 };
+      }
+      var needApk = !!res.app && res.app.versionCode > me.versionCode;
+      var needWeb = !!res.web && res.web.version > me.webVersion;
+      return {
+        required: needApk || needWeb,
+        needApk: needApk,
+        needWeb: needWeb,
+        manifest: res,
+        info: me,
+        elapsed: Date.now() - t0
+      };
+    });
+  }
+
+  function booted() {
+    call('booted', '');
+  }
+
+  function setUrls(list) {
+    cfg.urls = (list || [])
+      .map(function (s) { return (s || '').trim(); })
+      .filter(function (s) { return s.length > 0; })
+      .slice(0, 2);
+    cfg.lastCheck = 0;
+    save();
+  }
+
+  g.MoliUpdater = {
+    load: load,
+    save: save,
+    config: function () { return cfg; },
+    setUrls: setUrls,
+    manifests: manifests,
+    allowed: allowed,
+    defaults: function () { return DEFAULT_URLS.slice(); },
+    info: info,
+    check: check,
+    gate: gate,
+    applyWeb: applyWeb,
+    installApk: installApk,
+    importLocal: importLocal,
+    rollback: rollback,
+    restart: restart,
+    booted: booted,
+    hasNative: hasNative
+  };
+})(window);
+
+</script>
+<script>
+/*
+ * 茉莉 · 台词库
+ *
+ * 不开模型的时候，她全靠这里。目标不是"能回"，是"不像复读机"：
+ *   · 每个意图按性格分池，挑的时候避开最近说过的；
+ *   · 冷淡会按逗号截短，嘴硬偶尔加"……"，同一条台词不同性格说出来不一样；
+ *   · 涉及"她在干嘛""吃了没"这种事实，不查表，按她的作息现算。
+ *
+ * 加一句就多一句，删一句就少一句——不需要动任何逻辑。
+ */
+(function (g) {
+  'use strict';
+
+  var bank = {
+
+    greet: {
+      base: [
+        '嗯，在。', '在的。', '你来啦。', '刚看到。', '来了。', '在，刚拿起手机。',
+        '嗯，你说。', '在呢。', '在的，怎么了。', '刚回来，手机才摸到。',
+        '嗯？我在。', '来了来了。', '在。'
+      ],
+      lively: [
+        '来啦来啦。', '哟，你终于想起我了。', '在在在，说。', '来啦，正好我也没事。',
+        '嘿，等你半天了。', '终于来了。'
+      ],
+      cool: ['嗯。', '在。', '说。', '嗯，说。'],
+      tsundere: ['……你才想起来找我。', '哦，还知道来。', '有事？', '嗯，在。', '……在的。']
+    },
+
+    tired: {
+      base: [
+        '那就先歇一会儿吧，别硬撑。', '累了就少说两句，我在。', '要不要先躺一下。',
+        '今天很辛苦吗。', '别撑了，早点休息。', '先别想那些了，睡一觉再说。',
+        '嗯，那我不吵你。', '把手机放下，躺十分钟也行。', '要不要跟我讲讲。',
+        '听着就很累。', '谁惹你了。', '就今天累，还是最近都这样。',
+        '别硬扛，扛不住的。', '先喝口水。'
+      ],
+      lively: [
+        '那你赶紧躺下，别跟我逞强。', '累就直说嘛，又没人扣你分。', '来，深呼吸，然后趴着。',
+        '累成这样还来跟我聊，服了你了。', '今天先放过你。'
+      ],
+      cool: ['那就去休息。', '嗯，睡吧。', '别熬。', '躺会儿。'],
+      tsundere: ['活该，谁让你不早点睡。', '累成这样还来找我说话。', '……那你歇着吧。', '早跟你说了。']
+    },
+
+    class: {
+      base: [
+        '今天课多吗。', '我刚从教学楼出来，腿有点酸。', '作业写完啦？',
+        '自习别坐太久，起来走两步。', '我们老师今天又拖堂。', '写完了记得给我看一眼。',
+        '别一边写一边刷手机。', '还剩多少。', '又是这个点还在弄。',
+        '我这边也在赶稿子。', '卡在哪了，说说。', '写不出来就先停停。',
+        '明天还有课吗。', '要不要一起熬。'
+      ],
+      lively: [
+        '又是课？我今天也一堆。', '写不完就先跑，明天再说。', '来，一起摆烂。',
+        '我今天坐到腰疼。', '咱俩难兄难弟。'
+      ],
+      cool: ['嗯，写吧。', '还有多少。', '写完再说。'],
+      tsundere: ['现在知道急了。', '早干嘛去了。', '……写完早点睡。', '谁让你拖到最后一天。']
+    },
+
+    work: {
+      base: [
+        '又加班？', '这个点还在公司吗。', '老板真行。', '先吃饭，别空着肚子干。',
+        '今天几点能走。', '这种事做不完的，别全揽着。', '听起来就烦。',
+        '你上次也这么说。', '累不累。', '要不请个假。'
+      ],
+      lively: ['又是加班，资本家真不是人。', '跑吧，我掩护你。', '这班有什么好加的。'],
+      cool: ['嗯。', '早点回。'],
+      tsundere: ['活该，谁让你什么都接。', '……别太晚。', '你老板有问题。']
+    },
+
+    miss: {
+      base: [
+        '……', '你怎么突然这么说。', '嗯，我知道了。', '……我也是。', '别闹。',
+        '说这个我会当真的。', '嗯，那我也想你一点点。', '……你喝酒了？',
+        '突然说这个干什么。', '嗯，听到了。', '我也不是没想过。', '……真的？'
+      ],
+      lively: [
+        '诶——你这样我会当真的。', '真的假的呀。', '说都说了，不许反悔。',
+        '那我也说，我也有点。', '嘿嘿。'
+      ],
+      cool: ['……哦。', '说这个干什么。', '嗯。'],
+      tsundere: ['谁想你了。', '……少来这套。', '嗯，随便你。', '……知道了。']
+    },
+
+    night: {
+      base: [
+        '早点睡，明天再说。', '那我不吵你了。', '嗯，晚安。', '去睡吧，别熬。',
+        '明天见。', '梦里别乱跑。', '手机放下，闭眼。', '我再坐一会儿就睡。',
+        '晚安，明天记得吃早饭。', '别躺着刷了。', '那我陪你到这儿。', '睡吧。'
+      ],
+      lively: ['这么早就睡？好吧，晚安。', '睡吧睡吧，明天接着聊。', '晚安——明天第一个找我。'],
+      cool: ['睡吧。', '嗯。', '晚安。'],
+      tsundere: ['睡就睡，谁管你。', '……晚安。', '哦，那明天别找我。']
+    },
+
+    bye: {
+      base: [
+        '好，去忙吧。', '嗯，晚点说。', '路上小心。', '那我不吵你了。', '去吧。',
+        '忙完记得说一声。', '嗯，等你回来。', '别太晚。', '好。'
+      ],
+      lively: ['行吧行吧，快去。', '那我等你回来。', '去吧去吧，别忘了我。'],
+      cool: ['嗯。', '去吧。', '好。'],
+      tsundere: ['走吧走吧，别耽误你正事。', '哦。', '……早点回。']
+    },
+
+    weather: {
+      base: [
+        '外面冷不冷？多穿一件。', '这种天我都不太想出门。', '记得带伞。',
+        '我这边也是。', '降温了，别穿那么少。', '风好大。', '雨天路滑，慢点走。',
+        '今天太阳不错。', '这种天气最适合睡觉。', '我裹着被子呢。',
+        '我这边{city}也降温了。', '{city}今天阴着，一整天没太阳。'
+      ],
+      lively: ['冷死了，我裹着被子呢。', '这天气真的没法出门。', '太阳一出来我就活过来了。'],
+      cool: ['嗯，冷。', '带伞。', '嗯。'],
+      tsundere: ['知道冷还不多穿。', '……冻着别找我。', '谁让你不带伞。']
+    },
+
+    huh: {
+      base: ['怎么了？', '嗯？', '你说。', '在听。', '嗯，然后呢。', '嗯嗯。', '怎么突然。'],
+      lively: ['啊？什么呀。', '你这反应……怎么了嘛。', '说嘛。'],
+      cool: ['嗯？', '说清楚。', '嗯。'],
+      tsundere: ['干嘛。', '……有事说事。', '嗯？']
+    },
+
+    laugh: {
+      base: ['笑什么。', '有这么好笑吗。', '……你在笑我？', '嗯，看出来了。', '你就笑吧。', '我也笑了。'],
+      lively: ['哈哈哈哈你怎么这样。', '笑死，我也笑了。', '别笑了，停不下来。', '你好烦哦。'],
+      cool: ['笑什么。', '嗯。'],
+      tsundere: ['笑够了没。', '……不许笑。', '有完没完。']
+    },
+
+    praise: {
+      base: [
+        '……谢谢。', '你少来。', '嗯，知道了。', '突然夸我干嘛。', '真的吗。',
+        '这话你对谁说过。', '受用。', '……哪有。'
+      ],
+      lively: ['诶——再说一遍。', '被夸了，开心。', '我知道呀。', '你也一样。'],
+      cool: ['嗯。', '哦。'],
+      tsundere: ['哼，这还用你说。', '……谢谢。', '嘴还挺甜。']
+    },
+
+    ok: {
+      base: ['嗯。', '好。', '知道了。', '那就这样。', '嗯嗯。', '行。'],
+      lively: ['好嘞。', '嗯嗯，那就这么定。', '收到。'],
+      cool: ['嗯。'],
+      tsundere: ['哦。', '知道了。']
+    },
+
+    sick: {
+      base: [
+        '怎么了，哪里不舒服。', '吃药了吗。', '多喝热水——虽然是废话，但真得喝。',
+        '量体温了吗。', '不行就去医院，别扛。', '难受就别看手机了。',
+        '有没有人陪你。', '多久了。', '严重的话现在就去。', '先躺下。'
+      ],
+      lively: ['啊？严重吗，说说。', '快躺下，我陪你一会儿。', '别硬撑着跟我聊。'],
+      cool: ['吃药。', '去医院。', '嗯，躺下。'],
+      tsundere: ['让你不注意身体。', '……赶紧吃药。', '活该，谁让你熬夜。']
+    },
+
+    bored: {
+      base: [
+        '那你想干嘛。', '我也无聊。', '要不聊会儿。', '躺着呗。', '出去走走？',
+        '无聊就来找我了是吧。', '我这儿也没什么事。', '数天花板。'
+      ],
+      lively: ['无聊就对了，来陪我。', '我也无聊死了。', '咱们找点事干。'],
+      cool: ['嗯。', '那就待着。'],
+      tsundere: ['有事才想起我。', '……那你想干嘛。']
+    },
+
+    angry: {
+      base: [
+        '怎么了，谁惹你了。', '先别气。', '说说看。', '值不值得生这么大气。',
+        '我听着呢。', '骂吧，我陪你骂。', '别憋着。', '要是我，我也气。'
+      ],
+      lively: ['谁啊，我去揍他。', '骂出来，别憋着。', '这不能忍。'],
+      cool: ['嗯。', '说。'],
+      tsundere: ['至于吗。', '……谁惹你了。']
+    },
+
+    happy: {
+      base: [
+        '真的？那挺好。', '看你高兴的。', '恭喜。', '说来听听。', '嗯，替你开心。',
+        '这天终于有点好事。', '值得庆祝一下。'
+      ],
+      lively: ['哇，这么好！', '那必须庆祝。', '我就说你可以。'],
+      cool: ['嗯，不错。', '挺好。'],
+      tsundere: ['哼，也没什么大不了。', '……恭喜。']
+    },
+
+    clingy: {
+      base: [
+        '嗯，在。', '抱着呢。', '怎么突然撒娇。', '嗯，不走。', '我在。',
+        '黏人。', '那就多待一会儿。'
+      ],
+      lively: ['来，抱一个。', '今天怎么这么黏。', '行行行，陪你。'],
+      cool: ['嗯。', '在。'],
+      tsundere: ['……干嘛。', '谁要抱你。']
+    },
+
+    weekend: {
+      base: [
+        '终于周末了。', '有什么打算。', '我打算睡到中午。', '要不要出去。',
+        '这两天别安排太多。', '周末过得比上班还累。', '想去哪儿。'
+      ],
+      lively: ['周末！我要出去玩。', '睡到自然醒，谁也不许叫我。', '一起啊。'],
+      cool: ['嗯。', '睡觉。'],
+      tsundere: ['周末也一样无聊。', '……你想去哪。']
+    },
+
+    default: {
+      base: [
+        '嗯，我在听。', '然后呢。', '这样啊。', '你说。', '嗯嗯。', '在。',
+        '哦，这样。', '有点意思。', '嗯……', '真的假的。', '那后来呢。',
+        '我听着。', '嗯，继续。', '怎么会。', '原来是这样。'
+      ],
+      lively: ['哦哦，然后呢？', '展开说说。', '真的假的呀。', '这也太离谱了。'],
+      cool: ['嗯。', '继续说。', '哦。'],
+      tsundere: ['哦。', '还有吗。', '……说重点。']
+    }
+  };
+
+  /** 她主动开口时说的话。 */
+  var proactive = {
+    gentle: [
+      '刚下课，忽然想起你。', '在吃饭，你吃了没。', '今天课有点多，脑子还在转。',
+      '路过便利店，买了瓶水。', '自习室好安静，我有点走神。', '在吗，没什么事，就是问一句。',
+      '刚洗完澡，头发还湿着。', '今天有点冷。', '窗外在下雨。', '刚躺下，睡不着。'
+    ],
+    lively: [
+      '喂，在干嘛。', '刚下课！累死我了。', '无聊，陪我聊两句。',
+      '我发现一家奶茶店，下次带你去。', '今天居然没拖堂，稀奇。', '诶诶，跟你说个事。',
+      '出来晒太阳。'
+    ],
+    cool: ['下课了。', '在宿舍。', '嗯。', '在。'],
+    tsundere: [
+      '……没什么事，就是问一句。', '路过便利店，想起你上次说的。',
+      '你那本书还没还我吧。', '……在干嘛。', '哦，没什么。'
+    ]
+  };
+
+  var sleepy = [
+    '十点半了，我准备睡了。', '我有点困了，先去洗漱。', '到点了，明天再聊好不好。',
+    '眼睛睁不开了，先睡。', '我关灯了，晚安。', '今天先到这儿，我撑不住了。'
+  ];
+
+  var sleepyReply = [
+    '嗯……我快睡着了，简单说两句。', '我眯着回你。', '明天再细说，好不好。',
+    '困了……但还想听你说。', '嗯……你说。', '再聊五分钟。'
+  ];
+
+  /** 起床台词：0 清醒 / 1 迷糊 / 2 很困——由 WAKE_EARLY_TENDENCY 决定用哪一档。 */
+  var wake = {
+    0: ['早。', '早上好。', '醒了，今天起得还挺利索。', '早啊。'],
+    1: ['早……我刚醒。', '嗯，醒了，还赖在床上。', '早上好。', '唔……早。'],
+    2: ['几点了……我睡过头了吗。', '早，眼睛还睁不开。', '唔……让我再躺五分钟。', '……早。']
+  };
+
+  /** 陪伴约定：她提出 → 你答应/拒绝 → 各自一句反应。 */
+  var agree = {
+    offer: [
+      '{when}有空吗，一起吃个饭。', '{when}要不要一起自习？', '{when}陪我出去走走？',
+      '{when}我请你喝奶茶，来不来。', '{when}有空的话，想跟你待一会儿。'
+    ],
+    accepted: ['那就说定了。', '嗯，我记下了。', '好，别放我鸽子。', '好，那我不安排别的了。'],
+    declined: ['……行吧。', '哦，那算了。', '没事，我就随口一提。', '嗯，忙你的。'],
+    expired: ['你还没回我。', '……算了，当我没问。']
+  };
+
+  /** 情绪抢占：情绪或特殊情绪压过话题本身。 */
+  var preempt = {
+    joy: ['今天怎么这么高兴。', '你开心我就开心。', '什么事，说来听听。'],
+    stress: ['怎么了，是不是出什么事了。', '你先别急。', '我在，慢慢说。'],
+    special: ['……', '你在说什么。', '先冷静一下。']
+  };
+
+  /** 01:30 之后还没睡：困但撑着，不是消失。 */
+  var drowsy = [
+    '……我有点撑不住了。', '嗯……你继续说，我在听。', '困了，但还不想睡。',
+    '眼睛睁不开了……', '再撑一会儿。', '我眯一下，你说。'
+  ];
+
+  /** 三维掉下去之后，她的话会变短。 */
+  var mood = {
+    cold: ['……', '嗯。', '在忙。', '等会儿。', '哦。', '知道了。'],
+    refuse: ['……', '不想说。', '先这样吧。', '嗯。']
+  };
+
+  var queue = [
+    '昨晚你留了话，我看到了。', '早上翻手机才看到你昨晚发的。', '你昨晚那几条，我刚看到。'
+  ];
+
+  var queueTail = ['我慢慢看，你别急。', '挑重要的回你。', '一条一条来。', '脑子还没转过来。'];
+
+  /** 她"在做什么"的答法，按当前日程拼，不会说岔。 */
+  var doingTail = {
+    gentle: ['，有点走神。', '，刚坐下。', '，还有一会儿。', '。', '，不太想动。', '，你呢。'],
+    lively: ['呢，无聊死了。', '呢，快结束了。', '，正好歇会儿。', '，累死了。'],
+    cool: ['。', '，没什么。', '。你呢。'],
+    tsundere: ['，关你什么事。', '。', '，怎么。', '，问这个干嘛。']
+  };
+
+  /** 话题词：从对方的话里捞一个具体的词，用来"接住"。 */
+  var topics = [
+    '课', '作业', '考试', '论文', '加班', '老板', '同事', '开会', '出差',
+    '游戏', '电影', '音乐', '咖啡', '奶茶', '外卖', '食堂', '雨', '雪',
+    '猫', '狗', '室友', '朋友', '妈', '家', '地铁', '公交', '房租', '工资'
+  ];
+
+  g.MoliLines = {
+    bank: bank,
+    proactive: proactive,
+    sleepy: sleepy,
+    sleepyReply: sleepyReply,
+    wake: wake,
+    agree: agree,
+    drowsy: drowsy,
+    preempt: preempt,
+    mood: mood,
+    queue: queue,
+    queueTail: queueTail,
+    doingTail: doingTail,
+    topics: topics
+  };
+})(window);
+
+</script>
+<script>
+/*
+ * 茉莉 · 对话界面
+ * 引擎决定"她能不能说话 / 多久回"，这里决定"说什么"：
+ * 配了模型就用模型，没配就用台词库（lines.js）——两条路都不许露馅。
+ */
+(function () {
+  'use strict';
+
+  var E = window.MoliEngine;
+  var LLM = window.MoliLLM;
+  var LINES = window.MoliLines;
+  var $ = function (id) { return document.getElementById(id); };
+  var stream = $('stream');
+  var input = $('input');
+  var statusEl = $('status');
+  var tipEl = $('tip');
+  var whoEl = $('who-name');
+
+  var typingEl = null;
+  var replyTimer = null;
+  var warnedModel = false;
+  var LAST_KEY = 'moli.lastSeen';
+
+  // 她最近说过的话，用来避开重复
+  var recent = [];
+
+  // ---------------------------------------------------------------- 工具
+
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  function remember(line) {
+    recent.push(line);
+    if (recent.length > 8) recent.shift();
+  }
+
+  function fromBank(intent, tone) {
+    var b = (LINES.bank[intent] || LINES.bank.default);
+    var own = (b[tone] && b[tone].length) ? b[tone] : null;
+    // 先本性格的池子，用完了回到底池，实在都说过才允许重复
+    var pools = own ? [own, b.base] : [b.base];
+    if (own && Math.random() < 0.35) pools = [b.base, own];
+    for (var i = 0; i < pools.length; i++) {
+      var fresh = pools[i].filter(function (x) { return recent.indexOf(x) < 0; });
+      if (fresh.length) return pick(fresh);
+    }
+    return pick(pools[0]);
+  }
+
+  /** 冷淡把长句截短，嘴硬偶尔加个省略号——同一条台词不同性格说出来不一样。 */
+  function shape(line, tone) {
+    if (tone === 'cool' && line.length > 10) {
+      var cut = line.split(/[，,]/)[0];
+      if (cut.length >= 3) line = /[。！？…]$/.test(cut) ? cut : cut + '。';
+    }
+    if (tone === 'tsundere' && Math.random() < 0.3 && line.indexOf('……') !== 0) {
+      line = '……' + line;
+    }
+    return line;
+  }
+
+  function topicOf(t) {
+    var list = LINES.topics || [];
+    for (var i = 0; i < list.length; i++) {
+      if (t.indexOf(list[i]) >= 0) return list[i];
+    }
+    return '';
+  }
+
+  // ---------------------------------------------------------------- 按事实回答
+
+  var ACT = {
+    '在上课': '在上课', '在自习': '在自习', '在吃午饭': '在吃午饭', '在吃晚饭': '在吃晚饭',
+    '午休': '在躺着', '刚起床': '刚起来，还没醒', '刚回宿舍': '刚回宿舍',
+    '准备睡了': '准备睡了', '睡着了': '睡着了', '在发呆': '在发呆'
+  };
+
+  function doingLine(now, tone) {
+    var clause = ACT[E.activity(now)] || '在发呆';
+    var tails = LINES.doingTail[tone] || LINES.doingTail.gentle;
+    for (var i = 0; i < 4; i++) {
+      var line = clause + pick(tails);
+      if (recent.indexOf(line) < 0) return line;
+    }
+    return clause + '。';
+  }
+
+  function foodLine(now, tone) {
+    var h = now.getHours();
+    var meal = (h >= 11 && h < 14) ? '午饭' : (h >= 17 && h < 20) ? '晚饭' : (h >= 6 && h < 10) ? '早饭' : '';
+    var opts = meal
+      ? ['在吃' + meal + '。', '正要吃' + meal + '。', '还没吃' + meal + '，你呢。']
+      : ['吃了。', '还没。', '不饿。', '刚吃完。'];
+    for (var i = 0; i < 4; i++) {
+      var line = pick(opts);
+      if (tone === 'cool') line = line.split(/[，,]/)[0];
+      if (recent.indexOf(line) < 0) return line;
+    }
+    return '吃过。';
+  }
+
+  function timeLine(now) {
+    var h = now.getHours();
+    if (h >= 23) return '快十二点了。';
+    return '快' + (h + 1) + '点了。';
+  }
+
+  // ---------------------------------------------------------------- 台词
+
+  function local(text, now) {
+    var t = (text || '').trim();
+    var tone = E.toneKey();
+    var kw = topicOf(t);
+    var line;
+
+    if (/(在做什么|在干嘛|忙什么|在忙吗|干什么呢|在忙些什么)/.test(t)) {
+      line = doingLine(now, tone);
+    } else if (/(你叫什么|你是谁|名字)/.test(t)) {
+      line = '我叫' + E.name() + '。';
+    } else if (/(几点|现在.*(时间|几点))/.test(t)) {
+      line = timeLine(now);
+    } else if (/(吃了吗|吃饭了|吃过没|吃了没)/.test(t)) {
+      line = foodLine(now, tone);
+    } else if (/(不舒服|生病|发烧|感冒|头疼|胃疼|肚子疼)/.test(t)) {
+      line = fromBank('sick', tone);
+    } else if (/(气死|生气|讨厌|受不了|发火|吵架|骂人)/.test(t)) {
+      line = fromBank('angry', tone);
+    } else if (/(太好了|开心|成了|通过|拿到|赢了|考过|过了)/.test(t)) {
+      line = fromBank('happy', tone);
+    } else if (/(无聊|没事干|好闲|没意思)/.test(t)) {
+      line = fromBank('bored', tone);
+    } else if (/(抱抱|抱一下|陪陪我|不许走|别走|陪我说)/.test(t)) {
+      line = fromBank('clingy', tone);
+    } else if (/(周末|放假|假期|休息两天)/.test(t)) {
+      line = fromBank('weekend', tone);
+    } else if (/(加班|老板|同事|公司|开会|出差|上班|下班|工位)/.test(t)) {
+      line = fromBank('work', tone);
+    } else if (/(哈哈|笑死|hhh)/.test(t)) {
+      line = fromBank('laugh', tone);
+    } else if (/(可爱|好看|厉害|真棒|好听)/.test(t)) {
+      line = fromBank('praise', tone);
+    } else if (/(累|困|烦|压力|崩溃|加班|难过|不开心|想哭|烦死)/.test(t)) {
+      line = fromBank('tired', tone);
+    } else if (/(晚安|去睡了|睡觉了|困了)/.test(t)) {
+      line = fromBank('night', tone);
+    } else if (/(拜拜|再见|走了|下线|先忙|回头聊|先去忙|去忙了|先撤|不聊了)/.test(t)) {
+      line = fromBank('bye', tone);
+    } else if (/(想你|喜欢你|爱你|抱抱|亲亲)/.test(t)) {
+      line = fromBank('miss', tone);
+    } else if (/(冷|热|雨|雪|风|天气|降温)/.test(t)) {
+      line = fromBank('weather', tone);
+    } else if (/(课|作业|考试|论文|老师|自习|复习|工作)/.test(t)) {
+      line = fromBank('class', tone);
+    } else if (/(饭|吃|饿|外卖|食堂|奶茶|咖啡)/.test(t)) {
+      line = foodLine(now, tone);
+    } else if (/^(在吗|在不在|你好|嗨|hi|hello|早|早安|早上好|晚上好)/i.test(t)) {
+      line = fromBank('greet', tone);
+    } else if (/^(好|行|可以|嗯嗯|好的|收到|ok)$/i.test(t)) {
+      line = fromBank('ok', tone);
+    } else if (/^(啊|哈|嗯|哦|额|呃|诶|\?|？|…|\.{2,})/.test(t)) {
+      line = fromBank('huh', tone);
+    } else if (kw && Math.random() < 0.28) {
+      // 接住对方话里的具体词——比任何万能回复都像在听
+      line = pick(['又是' + kw + '啊。', kw + '的事还没完？', '还是' + kw + '。', kw + '啊……']);
+    } else {
+      line = fromBank('default', tone);
+    }
+
+    line = line.replace(/\{city\}/g, (E.city && E.city()) || '这边');
+    line = shape(line, tone);
+    remember(line);
+    return line;
+  }
+
+  // ---------------------------------------------------------------- 渲染
+
+  function nowStr(d) {
+    var h = d.getHours(), m = d.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+
+  function scrollDown() {
+    requestAnimationFrame(function () { stream.scrollTop = stream.scrollHeight; });
+  }
+
+  function el(cls, tag) {
+    var e = document.createElement(tag || 'div');
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  function renderOne(m) {
+    if (m.who === 'sys') {
+      var s = el('stamp');
+      s.textContent = m.text;
+      stream.appendChild(s);
+      return s;
+    }
+    var row = el('row ' + (m.who === 'me' ? 'me' : 'her'));
+    var b = el('bubble');
+    b.textContent = m.text;
+    row.appendChild(b);
+    stream.appendChild(row);
+    return row;
+  }
+
+  function msgs() {
+    var st = E.state();
+    if (!st.msgs) st.msgs = [];
+    return st.msgs;
+  }
+
+  function push(who, text, at) {
+    var list = msgs();
+    var when = at || Date.now();
+    var last = list[list.length - 1];
+    if (who !== 'sys' && (!last || when - last.at > 30 * 60 * 1000)) {
+      list.push({ who: 'sys', text: nowStr(new Date(when)), at: when });
+      renderOne(list[list.length - 1]);
+    }
+    var m = { who: who, text: text, at: when };
+    list.push(m);
+    if (list.length > 200) list.splice(0, list.length - 200);
+    renderOne(m);
+    scrollDown();
+    E.save();
+    return m;
+  }
+
+  function tip(text, ms) {
+    tipEl.hidden = false;
+    tipEl.textContent = text;
+    clearTimeout(tip._t);
+    tip._t = setTimeout(function () { tipEl.hidden = true; }, ms || 3200);
+  }
+
+  function showTyping() {
+    if (typingEl) return;
+    var row = el('row her');
+    var b = el('bubble');
+    var d = el('dots');
+    d.innerHTML = '<i></i><i></i><i></i>';
+    b.appendChild(d);
+    row.appendChild(b);
+    typingEl = row;
+    stream.appendChild(row);
+    scrollDown();
+  }
+
+  function hideTyping() {
+    if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+    typingEl = null;
+  }
+
+  function say(text, delayMs) {
+    clearTimeout(replyTimer);
+    showTyping();
+    replyTimer = setTimeout(function () {
+      hideTyping();
+      push('her', text);
+      remember(text);
+      E.onBotSpoke(new Date());
+    }, delayMs === undefined ? 900 : delayMs);
+  }
+
+  function sayAsync(getText, delayMs) {
+    clearTimeout(replyTimer);
+    showTyping();
+    replyTimer = setTimeout(function () {
+      Promise.resolve()
+        .then(getText)
+        .catch(function () { return local('', new Date()); })
+        .then(function (text) {
+          hideTyping();
+          push('her', text);
+          remember(text);
+          E.onBotSpoke(new Date());
+        });
+    }, delayMs === undefined ? 900 : delayMs);
+  }
+
+  function noteModelMiss() {
+    if (warnedModel || !LLM || !LLM.enabled || !LLM.enabled()) return;
+    warnedModel = true;
+    var st = LLM.status ? LLM.status() : null;
+    tip('模型没连上（' + ((st && st.lastError) || '未知原因') + '），先用内置台词回你', 4200);
+  }
+
+  function compose(text, now) {
+    return LLM.ask(text, now, msgs()).then(function (r) {
+      if (!r) noteModelMiss();
+      return r || local(text, now);
+    });
+  }
+
+  // ---------------------------------------------------------------- 交互
+
+  function onSend(ev) {
+    if (ev) ev.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    var now = new Date();
+    E.noteUserAt(now);
+    if (E.noteUserName) E.noteUserName(text);
+    push('me', text, now.getTime());
+    respond(text, now);
+  }
+
+  /** 每一轮用户发言，无论她怎么回，都要落一条事件给演变回路。 */
+  function respond(text, now) {
+    var st = E.state();
+    var band = E.bandOf(now);
+
+    // 这一句是不是在对"她提的约定"表态
+    var g = E.agreeResolve(text, now);
+
+    var negative = /(烦|闭嘴|滚|别烦|不想理|讨厌你|懒得理)/.test(text);
+
+    function record(queued) {
+      E.onTurn(now, {
+        agreement: g,
+        inSleep: band === 'sleep',
+        queued: !!queued,
+        negative: negative,
+        text: text
+      });
+    }
+
+    // 答应 / 拒绝：这一轮的回话就是约定的反应，不再叠加闲聊回复
+    if (g === 2 || g === 3) {
+      record(false);
+      say(pick(g === 2 ? LINES.agree.accepted : LINES.agree.declined), E.replyDelayMs());
+      return;
+    }
+
+    var verdict = E.decide(now);
+
+    // L0 永久关闭：不再有任何输出
+    if (verdict === 'shutdown') {
+      record(false);
+      tip('（她不再回复了）');
+      return;
+    }
+
+    // 情绪抢占：情绪压过话题
+    var pre = E.shouldPreempt ? E.shouldPreempt() : '';
+    if (pre) {
+      record(false);
+      var pool = (LINES.preempt && LINES.preempt[pre]) || ['……'];
+      say(pick(pool), E.replyDelayMs());
+      return;
+    }
+
+    // 睡着了：消息留着，第二天她知道（架构里的睡眠队列）
+    if (verdict === 'asleep' || verdict === 'asleepSilent') {
+      var urgent = /(急|救命|出事了|很重要|快回)/.test(text);
+      if (verdict === 'asleep' && urgent && E.emergencyWake(now)) {
+        E.enqueue(text, now);
+        record(true);
+        say(pick(['……嗯？', '怎么了……我睡了。', '怎么了，说。']), 2000);
+        return;
+      }
+      E.enqueue(text, now);
+      E.save();
+      record(true);
+      tip('她睡着了，这条留在她那里');
+      return;
+    }
+
+    // 困到点了：先说一句，然后真的去睡
+    if (verdict === 'sleepyFirst') {
+      record(false);
+      say(pick(LINES.sleepy), 1500);
+      setTimeout(function () {
+        E.goSleep(new Date());
+        paintStatus();
+      }, 2400);
+      return;
+    }
+
+    // 01:30 之后没睡成：困但撑着——回得短、回得慢，但没消失
+    if (verdict === 'drowsy') {
+      record(false);
+      sayAsync(function () {
+        return compose(text, now).then(function (r) {
+          return Math.random() < 0.6 ? pick(LINES.drowsy) : r;
+        });
+      }, E.replyDelayMs() + 900);
+      return;
+    }
+
+    var key = now.toDateString();
+    if (band === 'wake' && st.lastWake && st.wakeDay !== key) {
+      st.wakeDay = key;
+      record(false);
+      sayAsync(function () {
+        return compose(text, now).then(function (r) {
+          return pick(LINES.wake[E.wakeTone()] || LINES.wake[1]) + r;
+        });
+      }, E.replyDelayMs());
+      return;
+    }
+
+    record(false);
+    sayAsync(function () { return compose(text, now); }, E.replyDelayMs());
+  }
+
+  // ---------------------------------------------------------------- 她主动
+
+  function maybeFlushQueue(now) {
+    var st = E.state();
+    if (E.bandOf(now) === 'sleep') return;
+    if (!st.queue || !st.queue.length) return;
+    var items = E.flushQueue();
+    var n = E.queueFlushCount ? E.queueFlushCount() : items.length;
+    var shown = items.slice(0, Math.max(1, n));
+    setTimeout(function () {
+      push('her', pick(LINES.queue));
+      setTimeout(function () {
+        push('her', shown.length > 1 ? '挑重要的回你，一共 ' + shown.length + ' 条。' : pick(LINES.queueTail));
+      }, 1800);
+    }, 2400);
+    E.save();
+  }
+
+  function maybeProactive(now) {
+    var st = E.state();
+    if (E.bandOf(now) !== 'day') return;
+    if (!E.willingWindow(now)) return;
+    if (!E.awakeLikely(now)) return;
+    if (st.lastChat && now.getTime() - st.lastChat < 12 * 60 * 1000) return;
+
+    var p = 1 - Math.exp(-E.hazard() * ((E.ARCH ? E.ARCH.tickSeconds : 60) / 3600));
+    if (Math.random() > p) return;
+    if (!E.budgetOk(now, true)) return;
+
+    // 有条件的话，有时她不是闲聊，而是约你
+    if (Math.random() < 0.22 && E.agreeOffer) {
+      var when = E.agreeOffer(now);
+      if (when) {
+        push('her', pick(LINES.agree.offer).replace('{when}', when));
+        return;
+      }
+    }
+    var pool = LINES.proactive[E.toneKey()] || LINES.proactive.gentle;
+    push('her', pick(pool));
+  }
+
+  function onReturn(now, gapH) {
+    if (gapH >= 2 && E.bandOf(now) !== 'sleep' && E.willingWindow(now) && E.budgetOk(now, true)) {
+      setTimeout(function () {
+        push('her', pick(['你回来了。', '好久没见你说话。', '刚还在想你会不会来。']));
+      }, 1500);
+    }
+  }
+
+  // ---------------------------------------------------------------- 状态栏
+
+  function paintStatus() {
+    var now = new Date();
+    var b = E.bandOf(now);
+    var s;
+    if (b === 'sleep') s = '睡着了 · 七点会醒';
+    else if (b === 'wake') s = '刚醒 · ' + E.activity(now);
+    else if (b === 'sleepy') s = '准备睡了';
+    else s = E.activity(now);
+    statusEl.textContent = s;
+    if (whoEl) whoEl.textContent = E.name();
+    document.title = E.name();
+  }
+
+  // ---------------------------------------------------------------- 启动
+
+  function boot() {
+    if (boot.done) return;
+    boot.done = true;
+
+    try { if (window.MoliUpdater) window.MoliUpdater.booted(); } catch (e) { }
+
+    E.load();
+    if (LLM) LLM.load();
+    if (E.wakeUp && E.state().sleep && Date.now() >= E.state().sleep.wakeAt) {
+      E.wakeUp(new Date());
+      if (E.restoreSleepBias) E.restoreSleepBias();
+    }
+    if (E.consolidate) E.consolidate(new Date());
+    if (gapH > 0 && E.tickWithoutUser) E.tickWithoutUser(Math.min(gapH, 24));
+    if (E.consolidateMemory) E.consolidateMemory(new Date());
+    if (E.decayStrategies) E.decayStrategies(new Date());
+
+    var list = msgs();
+    var now = new Date();
+
+    var last = Number(localStorage.getItem(LAST_KEY) || 0);
+    var gapH = last ? (now.getTime() - last) / 3600000 : 0;
+    localStorage.setItem(LAST_KEY, String(now.getTime()));
+
+    if (!list.length) {
+      var h = now.getHours();
+      push('her', (h >= 22 || h < 6) ? '这么晚还没睡。' : '你来啦。');
+    } else {
+      for (var i = 0; i < list.length; i++) renderOne(list[i]);
+    }
+    scrollDown();
+    paintStatus();
+
+    if (gapH > 0) onReturn(now, gapH);
+    maybeFlushQueue(now);
+
+    setInterval(function () {
+      paintStatus();
+      var t = new Date();
+      if (E.state().sleep && t.getTime() >= E.state().sleep.wakeAt) {
+        if (E.wakeUp) E.wakeUp(t);
+        if (E.restoreSleepBias) E.restoreSleepBias();
+      }
+      maybeFlushQueue(t);
+      maybeProactive(t);
+      E.save();
+    }, (E.ARCH ? E.ARCH.tickSeconds : 60) * 1000);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        localStorage.setItem(LAST_KEY, String(Date.now()));
+      }
+    });
+
+    stream.addEventListener('scroll', function () {
+      document.querySelector('.top').classList.toggle('scrolled', stream.scrollTop > 4);
+    });
+  }
+
+  window.MoliChat = {
+    boot: boot,
+    repaint: paintStatus,
+    toast: function (t) { tip(t, 2400); },
+    greet: function () {
+      var h = new Date().getHours();
+      push('her', (h >= 22 || h < 6) ? '这么晚还没睡。' : '你来啦。');
+    },
+    rerenderAll: function () {
+      stream.innerHTML = '';
+      var list = msgs();
+      for (var i = 0; i < list.length; i++) renderOne(list[i]);
+      scrollDown();
+    },
+    localReply: local
+  };
+
+  $('composer').addEventListener('submit', onSend);
+  document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
+})();
+
+</script>
+<script>
+/*
+ * 茉莉 · 设定面板
+ * 名字、性格、模型（Key 加密存在原生侧）、更新渠道。所有东西都存在本机。
+ */
+(function () {
+  'use strict';
+
+  var E = window.MoliEngine;
+  var L = window.MoliLLM;
+  var U = window.MoliUpdater;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var sheet = $('sheet');
+  var nameEl = $('set-name');
+  var presetsEl = $('set-presets');
+  var descEl = $('set-desc');
+  var changesEl = $('set-changes');
+  var llmEl = $('set-llm');
+  var providerEl = $('set-provider');
+  var baseEl = $('set-base');
+  var modelEl = $('set-model');
+  var keyEl = $('set-key');
+  var llmStateEl = $('set-llm-state');
+  var keyNote = $('set-key-note');
+  var keyClear = $('set-key-clear');
+
+  var verEl = $('set-ver');
+  var webVerEl = $('set-webver');
+  var updUrlEl = $('set-update');
+  var updUrl2El = $('set-update2');
+  var checkBtn = $('set-check');
+  var updStatusEl = $('set-update-status');
+  var updActionsEl = $('set-update-actions');
+  var badgeEl = $('set-badge');
+
+  var selected = [];
+  var lastCheck = null;
+
+  var DEFAULTS = {
+    deepseek: { base: 'https://api.deepseek.com', model: 'deepseek-chat' }
+  };
+
+  // ---------------------------------------------------------------- 面板
+
+  function open() {
+    var locked = !!(E.onboarded && E.onboarded());
+    nameEl.value = E.name();
+    nameEl.disabled = locked;
+    selected = E.selectedTags();
+    renderTags();
+    fillLlm();
+    renderVersion();
+    var urls = U.config().urls || [];
+    updUrlEl.value = urls[0] || '';
+    updUrl2El.value = urls[1] || '';
+    updStatusEl.hidden = true;
+    renderUpdateActions(lastCheck);
+    sheet.hidden = false;
+    requestAnimationFrame(function () { sheet.classList.add('on'); });
+  }
+
+  function close() {
+    sheet.classList.remove('on');
+    setTimeout(function () { sheet.hidden = true; }, 180);
+  }
+
+  var TONE_NAME = { gentle: '温柔', lively: '活泼', cool: '冷淡', tsundere: '嘴硬' };
+
+  /** 预览：按当前勾选算一遍"说话方式"，不碰引擎状态。 */
+  function previewTone(list) {
+    var v = {};
+    E.tags().forEach(function (t) { if (list.indexOf(t.key) >= 0) v[t.key] = t.value; });
+    function w(k) {
+      var s = Math.abs(v[k] || 0);
+      var x = (s - 4) / 4;
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      return x * x * (3 - 2 * x);
+    }
+    var score = {
+      lively: w('P25_OUTGOING') + w('P15_HUMOR') * 0.8 + w('P10_CURIOUS') * 0.3,
+      cool: w('N25_COLD') + w('N15_SHY') * 0.8,
+      tsundere: w('N10_STUBBORN') + w('N10_EMOTIONAL') * 0.3,
+      gentle: w('P15_CARING') + w('P10_PATIENT') * 0.7
+    };
+    var best = 'gentle', bv = 0;
+    ['gentle', 'lively', 'cool', 'tsundere'].forEach(function (k) {
+      if (score[k] > bv + 1e-9) { bv = score[k]; best = k; }
+    });
+    return best;
+  }
+
+  function renderTags() {
+    presetsEl.innerHTML = '';
+    // 第一次见面之后，性格就锁死了——只能靠相处改变，不能自己改
+    if (E.onboarded && E.onboarded()) {
+      presetsEl.hidden = true;
+      descEl.textContent = '性格：' + E.personaDesc()
+        + (E.city && E.city() ? '　·　在' + E.city() : '')
+        + '　·　已锁定，只能靠相处改变';
+      showChanges();
+      return;
+    }
+    presetsEl.hidden = false;
+    var all = E.tags();
+    var names = [];
+    all.forEach(function (t) {
+      if (selected.indexOf(t.key) >= 0) names.push(t.label);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (selected.indexOf(t.key) >= 0 ? ' on' : '');
+      b.textContent = t.label;
+      b.onclick = function () { toggleTag(t); };
+      presetsEl.appendChild(b);
+    });
+    var tone = previewTone(selected);
+    descEl.textContent = names.length
+      ? '已选：' + names.join('、') + '　·　说话方式：' + TONE_NAME[tone]
+      : '还没选（她会是个没什么棱角的人）';
+
+    showChanges();
+  }
+
+  /** 她最近变了什么——演变回路的出口，只有话，没有数字。 */
+  function showChanges() {
+    if (!changesEl) return;
+    var list = (E.changes ? E.changes() : []).slice(-3);
+    if (list.length) {
+      changesEl.hidden = false;
+      changesEl.textContent = '她最近：' + list.join('；');
+    } else {
+      changesEl.hidden = true;
+    }
+  }
+
+  function toggleTag(t) {
+    var i = selected.indexOf(t.key);
+    if (i >= 0) {
+      selected.splice(i, 1);
+    } else {
+      selected.push(t.key);
+      // 外向 / 内向只能选一个
+      if (t.pair) {
+        var j = selected.indexOf(t.pair);
+        if (j >= 0) selected.splice(j, 1);
+      }
+    }
+    renderTags();
+  }
+
+  function fillLlm() {
+    var c = L.config();
+    llmEl.checked = !!c.on;
+    providerEl.value = c.provider || 'deepseek';
+    baseEl.value = c.base || DEFAULTS.deepseek.base;
+    modelEl.value = c.model || DEFAULTS.deepseek.model;
+    keyEl.value = '';
+    renderLlmState();
+    if (L.hasKey()) {
+      keyEl.placeholder = '已保存（加密），留空表示不修改';
+      if (keyClear) keyClear.hidden = false;
+    } else {
+      keyEl.placeholder = 'sk-…';
+      if (keyClear) keyClear.hidden = true;
+    }
+  }
+
+  /** 把"到底连上没有"摊开给人看，而不是静默退回台词。 */
+  function renderLlmState() {
+    if (!llmStateEl) return;
+    var st = L.status ? L.status() : { enabled: false, hasKey: false, lastOk: null };
+    var text, kind = '';
+    if (!st.hasKey) {
+      text = '还没填 Key，模型不会启用（现在用的是内置台词）';
+      kind = 'bad';
+    } else if (!llmEl.checked) {
+      text = 'Key 已加密保存，但"启用"没勾（现在用的是内置台词）';
+      kind = 'bad';
+    } else if (st.lastOk === null) {
+      text = '已启用，还没发过消息';
+    } else if (st.lastOk === false) {
+      text = '已启用，但上次请求失败：' + (st.lastError || '未知原因');
+      kind = 'bad';
+    } else {
+      text = '已启用，上次请求成功';
+      kind = 'ok';
+    }
+    llmStateEl.textContent = text;
+    llmStateEl.className = 'update-status ' + kind;
+  }
+
+  function onProviderChange() {
+    if (providerEl.value === 'deepseek') {
+      if (!baseEl.value || baseEl.value.indexOf('api.deepseek.com') === -1) {
+        baseEl.value = DEFAULTS.deepseek.base;
+      }
+      if (!modelEl.value || modelEl.value.indexOf('deepseek') === -1) {
+        modelEl.value = DEFAULTS.deepseek.model;
+      }
+    }
+  }
+
+  function save() {
+    if (!(E.onboarded && E.onboarded())) {
+      E.setName(nameEl.value);
+      E.setTags(selected);
+    }
+    E.save();
+
+    var c = L.config();
+    var typed = keyEl.value.trim();
+    if (typed) {
+      L.setKey(typed);
+    }
+    if (llmEl.checked && !L.hasKey()) {
+      if (window.MoliChat) window.MoliChat.toast('还没填 Key，模型没启用');
+    }
+    c.on = llmEl.checked && L.hasKey();
+    c.provider = providerEl.value;
+    c.base = (baseEl.value || '').trim() || DEFAULTS.deepseek.base;
+    c.model = (modelEl.value || '').trim() || DEFAULTS.deepseek.model;
+    L.save();
+
+    U.setUrls([updUrlEl.value, updUrl2El.value]);
+
+    if (window.MoliChat) {
+      window.MoliChat.repaint();
+      window.MoliChat.rerenderAll();
+    }
+
+    close();
+    if (window.MoliChat) {
+      window.MoliChat.toast(c.on ? '已保存，她现在用模型回你' : '已保存');
+    }
+  }
+
+  function clearKey() {
+    if (!window.confirm('清除已保存的 API Key？之后她会退回内置台词。')) return;
+    L.clearKey();
+    var c = L.config();
+    c.on = false;
+    L.save();
+    keyEl.value = '';
+    fillLlm();
+    if (window.MoliChat) window.MoliChat.toast('Key 已清除');
+  }
+
+  function clearChat() {
+    if (!window.confirm('清空和她的聊天记录？性格和设定会保留。')) return;
+    var st = E.state();
+    st.msgs = [];
+    st.queue = [];
+    E.save();
+    if (window.MoliChat) {
+      window.MoliChat.rerenderAll();
+      window.MoliChat.greet();
+    }
+    close();
+  }
+
+  // ---------------------------------------------------------------- 更新
+
+  function renderVersion() {
+    var i = U.info();
+    verEl.textContent = (i.versionName || '—') + ' · ' + (i.versionCode || 0);
+    webVerEl.textContent = 'v' + (i.webVersion || 0) + (i.hasHot ? '（热更新）' : '（内置）');
+  }
+
+  function status(text, kind) {
+    updStatusEl.hidden = false;
+    updStatusEl.textContent = text;
+    updStatusEl.className = 'update-status ' + (kind || '');
+  }
+
+  function btn(label, cls, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (cls) b.className = cls;
+    b.textContent = label;
+    b.onclick = onClick;
+    return b;
+  }
+
+  function renderUpdateActions(res) {
+    updActionsEl.innerHTML = '';
+    if (!res || !res.ok) {
+      updActionsEl.hidden = true;
+      return;
+    }
+    var has = false;
+
+    if (res.web) {
+      has = true;
+      updActionsEl.appendChild(btn('更新界面 v' + res.web.version, 'primary', function () {
+        status('更新界面中…');
+        U.applyWeb(res, function (s) { status('更新界面中…' + s); }).then(function (r) {
+          if (r && r.ok) {
+            status('界面已更新到 v' + res.web.version + '，重启后生效', 'ok');
+            var restart = btn('立刻重启', 'primary', function () { U.restart(); });
+            updActionsEl.innerHTML = '';
+            updActionsEl.appendChild(restart);
+            updActionsEl.hidden = false;
+            renderVersion();
+          } else {
+            status('更新失败：' + ((r && r.err) || '未知错误'), 'bad');
+          }
+        });
+      }));
+    }
+
+    if (res.app) {
+      has = true;
+      updActionsEl.appendChild(btn('安装 v' + (res.app.versionName || res.app.versionCode),
+        res.web ? '' : 'primary', function () {
+          status('下载安装包…');
+          U.installApk(res, function (s) { status(s + '…'); }).then(function (r) {
+            if (r && r.ok) {
+              status('已交给系统安装器，按提示完成即可', 'ok');
+            } else if (r && r.err === 'need_install_permission') {
+              status('请允许"安装未知应用"，然后回来再点一次', 'bad');
+            } else {
+              status('安装失败：' + ((r && r.err) || '未知错误'), 'bad');
+            }
+          });
+        }));
+    }
+
+    updActionsEl.hidden = !has;
+  }
+
+  function doCheck() {
+    U.setUrls([updUrlEl.value, updUrl2El.value]);
+    if (!U.manifests().length) {
+      status('先填一个地址（公网要 HTTPS）', 'bad');
+      return;
+    }
+    checkBtn.disabled = true;
+    status('检查中…');
+    U.check(true).then(function (res) {
+      checkBtn.disabled = false;
+      lastCheck = res;
+      if (!res.ok) {
+        var why = /timeout/.test(res.error) ? '网络超时，GitHub 有时会慢，过一会再试' : res.error;
+        status('检查失败：' + why, 'bad');
+        return;
+      }
+      if (!res.web && !res.app) {
+        status('已经是最新版本（清单已验签）', 'ok');
+        renderUpdateActions(null);
+        clearBadge();
+        return;
+      }
+      status('发现更新（已验签）');
+      renderUpdateActions(res);
+      markBadge();
+      renderVersion();
+    });
+  }
+
+  function doImport() {
+    if (!window.confirm('选一个本地界面包导入？它会替换当前界面，重启后生效。')) return;
+    status('等待选择文件…');
+    U.importLocal().then(function (r) {
+      if (r && r.ok) {
+        status('导入成功，重启后生效', 'ok');
+        renderVersion();
+      } else {
+        status('导入失败：' + ((r && r.err) || '已取消'), 'bad');
+      }
+    });
+  }
+
+  function doRollback() {
+    if (!window.confirm('回到上一个界面版本？')) return;
+    var r = U.rollback();
+    if (r && r.ok) {
+      status('已回到上一版（v' + r.version + '），重启后生效', 'ok');
+      renderVersion();
+    } else {
+      status('回滚失败：' + ((r && r.err) || '没有上一版'), 'bad');
+    }
+  }
+
+  function diagnostics() {
+    var i = U.info();
+    var st = E.state();
+    var lines = [
+      '茉莉 诊断',
+      '版本 ' + (i.versionName || '?') + ' (' + (i.versionCode || 0) + ')',
+      '界面 v' + (i.webVersion || 0) + (i.hasHot ? ' 热更新' : ' 内置'),
+      'SDK ' + (i.sdk || '?'),
+      '性格 ' + E.toneKey() + ' / 名字 ' + E.name(),
+      '模型 ' + (L.enabled() ? '开' : '关') + ' / 源 ' + ((L.config().base || '').replace(/\/\/.*@/, '//')),
+      '更新源 ' + (U.config().urls || []).join(' , '),
+      '最近检查 ' + (U.config().lastCheck ? new Date(U.config().lastCheck).toLocaleString() : '从未'),
+      '—— 最近对话 ——'
+    ];
+    var msgs = (st.msgs || []).filter(function (m) { return m.who !== 'sys'; }).slice(-8);
+    msgs.forEach(function (m) {
+      lines.push((m.who === 'me' ? '我: ' : '她: ') + m.text);
+    });
+    var text = lines.join('\n');
+
+    function done() { if (window.MoliChat) window.MoliChat.toast('诊断信息已复制'); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    } catch (e) {
+      fallback();
+    }
+
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function markBadge() {
+    badgeEl.hidden = false;
+    var more = $('more');
+    if (more) more.classList.add('has-update');
+  }
+
+  function clearBadge() {
+    badgeEl.hidden = true;
+    var more = $('more');
+    if (more) more.classList.remove('has-update');
+  }
+
+  // ---------------------------------------------------------------- 启动
+
+  U.load();
+  setTimeout(function () {
+    renderVersion();
+    var urls = U.config().urls || [];
+    updUrlEl.value = urls[0] || '';
+    updUrl2El.value = urls[1] || '';
+    if (!U.manifests().length) return;
+    U.check(false).then(function (res) {
+      if (res.ok && (res.web || res.app)) {
+        lastCheck = res;
+        markBadge();
+      }
+    });
+  }, 1800);
+
+  $('more').addEventListener('click', open);
+  if (location.hash === '#set') setTimeout(open, 300);
+  $('set-save').addEventListener('click', save);
+  $('set-clear').addEventListener('click', clearChat);
+  $('set-check').addEventListener('click', doCheck);
+  $('set-import').addEventListener('click', doImport);
+  $('set-rollback').addEventListener('click', doRollback);
+  $('set-diag').addEventListener('click', diagnostics);
+  if (keyClear) {
+    keyClear.addEventListener('click', function (e) {
+      e.preventDefault();
+      clearKey();
+    });
+  }
+  $('set-provider').addEventListener('change', onProviderChange);
+  sheet.addEventListener('click', function (e) {
+    if (e.target && e.target.hasAttribute('data-close')) close();
+  });
+})();
+
+</script>
+<script>
+/*
+ * 茉莉 · 第一次见面
+ *
+ * 只在第一次运行时出现：名字、城市、性格。
+ * 定完之后这些就锁死了——往后她怎么变，只由相处决定（演变回路），不由用户改。
+ */
+(function () {
+  'use strict';
+
+  var E = window.MoliEngine;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var box = $('intro');
+  if (!box) return;
+
+  var nameEl = $('intro-name');
+  var cityEl = $('intro-city');
+  var tagsEl = $('intro-tags');
+  var descEl = $('intro-desc');
+  var goBtn = $('intro-go');
+  var reasonEl = $('intro-reason');
+
+  var picked = ['N25_COLD', 'P15_CARING', 'P10_PATIENT', 'P10_CURIOUS'];
+
+  var TONE_NAME = { gentle: '温柔', lively: '活泼', cool: '冷淡', tsundere: '嘴硬' };
+
+  function previewTone(list) {
+    var v = {};
+    E.tags().forEach(function (t) { if (list.indexOf(t.key) >= 0) v[t.key] = t.value; });
+    function w(k) {
+      var s = Math.abs(v[k] || 0);
+      var x = (s - 4) / 4;
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      return x * x * (3 - 2 * x);
+    }
+    var score = {
+      lively: w('P25_OUTGOING') + w('P15_HUMOR') * 0.8 + w('P10_CURIOUS') * 0.3 + w('N10_TALKATIVE') * 0.6,
+      cool: w('N25_COLD') + w('N15_SHY') * 0.8 + w('N10_LAZY') * 0.3,
+      tsundere: w('N10_STUBBORN') + w('N10_EMOTIONAL') * 0.3 + w('N15_JEALOUS') * 0.4,
+      gentle: w('P15_CARING') + w('P10_PATIENT') * 0.7 + w('P15_GENTLE') * 0.5
+    };
+    var best = 'gentle', bv = 0;
+    ['gentle', 'lively', 'cool', 'tsundere'].forEach(function (k) {
+      if (score[k] > bv + 1e-9) { bv = score[k]; best = k; }
+    });
+    return best;
+  }
+
+  // 只给"选几个"，不给"多重"——数值永远不对用户展示
+  var TIER_META = {
+    25: { name: '底色', need: 1 },
+    15: { name: '待人', need: 1 },
+    10: { name: '习惯', need: 2 }
+  };
+
+  function tagOf(key) {
+    var list = E.tags();
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    return null;
+  }
+
+  /** 每组最多就是 need 个：点新的就顶掉这一组最早选的那个。 */
+  function toggleTag(t) {
+    var i = picked.indexOf(t.key);
+    if (i >= 0) { picked.splice(i, 1); render(); return; }
+
+    var need = (TIER_META[t.tier] || {}).need || 1;
+    var sameTier = picked.filter(function (k) {
+      var x = tagOf(k);
+      return x && x.tier === t.tier;
+    });
+    while (sameTier.length >= need) {
+      var first = sameTier.shift();
+      picked.splice(picked.indexOf(first), 1);
+    }
+    picked.push(t.key);
+    render();
+  }
+
+  /** 老存档可能存了超额的选择，读进来先削到每组上限。 */
+  function normalize(sel) {
+    var out = [];
+    [25, 15, 10].forEach(function (tier) {
+      var need = (TIER_META[tier] || {}).need || 1;
+      var inTier = (sel || []).filter(function (k) {
+        var x = tagOf(k);
+        return x && x.tier === tier;
+      });
+      out = out.concat(inTier.slice(0, need));
+    });
+    return out;
+  }
+
+  function render() {
+    tagsEl.innerHTML = '';
+    var groups = { 25: [], 15: [], 10: [] };
+    E.tags().forEach(function (t) { (groups[t.tier] || (groups[t.tier] = [])).push(t); });
+
+    var names = [];
+    picked.forEach(function (k) {
+      var tg = E.tags().filter(function (x) { return x.key === k; })[0];
+      if (tg) names.push(tg.label);
+    });
+
+    [25, 15, 10].forEach(function (tier) {
+      var list = groups[tier] || [];
+      if (!list.length) return;
+      var meta = TIER_META[tier];
+      var cnt = list.filter(function (t) { return picked.indexOf(t.key) >= 0; }).length;
+
+      var head = document.createElement('div');
+      head.className = 'tag-group';
+      head.innerHTML = '<b>' + meta.name + '</b> · 选 ' + meta.need + ' 个'
+        + '<span class="cnt">' + cnt + ' / ' + meta.need + '</span>';
+      tagsEl.appendChild(head);
+
+      var row = document.createElement('div');
+      row.className = 'chips';
+      list.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (picked.indexOf(t.key) >= 0 ? ' on' : '');
+        b.textContent = t.label;
+        b.onclick = function () { toggleTag(t); };
+        row.appendChild(b);
+      });
+      tagsEl.appendChild(row);
+    });
+
+    var v = E.validateConfig(picked);
+    var c25 = 0, c15 = 0, c10 = 0;
+    picked.forEach(function (k) {
+      var tg = E.tags().filter(function (x) { return x.key === k; })[0];
+      if (!tg) return;
+      if (tg.tier === 25) c25++;
+      else if (tg.tier === 15) c15++;
+      else c10++;
+    });
+
+    descEl.textContent = v.ok
+      ? '已选：' + names.join('、') + '　·　说话方式：' + TONE_NAME[previewTone(picked)]
+      : '已选：' + (names.join('、') || '（还没选）');
+
+    goBtn.disabled = false;
+    goBtn.classList.remove('muted');
+    if (v.ok) {
+      goBtn.textContent = '就这样开始';
+      reasonEl.hidden = true;
+    } else {
+      goBtn.textContent = '按这个开始（会自动补齐）';
+      reasonEl.hidden = false;
+      reasonEl.textContent = '按上面三组各选够数量就行——点这里会自动帮你补齐';
+    }
+  }
+  /** 从现有选择出发，找一组合法的（尽量不改变已选的）。 */
+  function autoFix(sel) {
+    if (E.validateConfig(sel).ok) return sel.slice();
+    var t25 = E.tags().filter(function (x) { return x.tier === 25; });
+    var t15 = E.tags().filter(function (x) { return x.tier === 15; });
+    var t10 = E.tags().filter(function (x) { return x.tier === 10; });
+    var best = null, bestScore = -1;
+    t25.forEach(function (a) {
+      t15.forEach(function (b) {
+        for (var i = 0; i < t10.length; i++) {
+          for (var j = i + 1; j < t10.length; j++) {
+            var set = [a.key, b.key, t10[i].key, t10[j].key];
+            if (!E.validateConfig(set).ok) continue;
+            var score = 0;
+            set.forEach(function (k) { if (sel.indexOf(k) >= 0) score++; });
+            if (score > bestScore) { bestScore = score; best = set; }
+          }
+        }
+      });
+    });
+    return best || ['N25_COLD', 'P15_CARING', 'P10_PATIENT', 'P10_CURIOUS'];
+  }
+
+  function finish() {
+    // 不合规就替他补齐，而不是让他出不去
+    try { picked = autoFix(picked); } catch (e) { }
+
+    var r = null, err = '';
+    try {
+      r = E.setTags(picked);
+    } catch (e) {
+      err = (e && e.message) || String(e);
+    }
+    if (!r || !r.ok) {
+      err = err || (r && r.reason) || '标签不合规';
+      // 兜底：用一套确定合法的组合，绝不允许卡在引导页
+      try { E.setTags(['N25_COLD', 'P15_CARING', 'P10_PATIENT', 'P10_CURIOUS']); } catch (e2) { }
+    }
+
+    try {
+      E.setName((nameEl.value || '').trim() || '茉莉');
+      E.setCity((cityEl.value || '').trim());
+    } catch (e) { }
+    try { E.finishOnboarding(); } catch (e) { }
+    try { E.save(); } catch (e) { }
+
+    // 不管前面出什么事，这里一定把引导页关掉
+    box.hidden = true;
+    box.style.display = 'none';
+
+    try {
+      if (window.MoliChat && window.MoliChat.repaint) window.MoliChat.repaint();
+      var st = E.state();
+      if (window.MoliChat && window.MoliChat.greet && (!st.msgs || !st.msgs.length)) {
+        window.MoliChat.greet();
+      }
+    } catch (e) { }
+
+    if (err) {
+      try { window.MoliChat.toast('性格没存上（' + err + '），先用默认的'); } catch (e) { }
+    }
+  }
+
+  if (E.onboarded && E.onboarded()) {
+    box.hidden = true;
+    return;
+  }
+
+  box.hidden = false;
+  var checkBtn = $('intro-check');
+  if (checkBtn) {
+    checkBtn.onclick = function () {
+      if (window.MoliUpdater && window.MoliUpdater.gate) {
+        document.getElementById('gate').hidden = false;
+        document.getElementById('gate-title').textContent = '正在检查更新';
+        document.getElementById('gate-sub').textContent = '稍等，几秒钟。';
+        document.getElementById('gate-actions').hidden = true;
+        window.MoliUpdater.gate().then(function (r) {
+          if (!r || !r.required) {
+            document.getElementById('gate').hidden = true;
+            checkBtn.textContent = '已经是最新版';
+            return;
+          }
+          var m = r.manifest, me = r.info || {};
+          document.getElementById('gate-title').textContent = '有新版本';
+          document.getElementById('gate-sub').innerHTML =
+            'App ' + (m.app ? m.app.versionName : '') + '（现在 ' + (me.versionName || '') + '）<br>'
+            + '界面 v' + (m.web ? m.web.version : '') + '（现在 v' + (me.webVersion || 0) + '）';
+          var acts = document.getElementById('gate-actions');
+          acts.hidden = false;
+          document.getElementById('gate-apk').hidden = !r.needApk;
+          document.getElementById('gate-web').hidden = !r.needWeb;
+          document.getElementById('gate-apk').onclick = function () { window.MoliUpdater.installApk(m); };
+          document.getElementById('gate-web').onclick = function () {
+            window.MoliUpdater.applyWeb(m).then(function (ok) { if (ok && window.MoliReload) window.MoliReload(); });
+          };
+        });
+      }
+    };
+  }
+  nameEl.value = E.name() || '茉莉';
+  picked = normalize((E.selectedTags && E.selectedTags().length) ? E.selectedTags() : picked);
+  render();
+  goBtn.addEventListener('click', finish);
+  setTimeout(function () { nameEl.focus(); }, 300);
+})();
+
+</script>
+<script>
+/*
+ * 茉莉 · 启动校验
+ *
+ * 打开就先问一句"我是最新版吗"。确认有新版本 → 拦住，不给进。
+ * 检查失败（没网、验签不过）→ 放行，并在下面提示一句，
+ * 否则离线就再也进不去了。
+ */
+(function () {
+  'use strict';
+
+  var U = window.MoliUpdater;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var box = $('gate');
+  if (!box || !U || !U.gate) return;
+
+  var spin = $('gate-spin');
+  var titleEl = $('gate-title');
+  var subEl = $('gate-sub');
+  var actions = $('gate-actions');
+  var apkBtn = $('gate-apk');
+  var webBtn = $('gate-web');
+
+  var settled = false;
+
+  // 一进来就盖住——忘了这一行，整个启动校验就形同虚设
+  box.hidden = false;
+
+  function unlock() {
+    if (settled) return;
+    settled = true;
+    box.hidden = true;
+  }
+
+  // 超过 10 秒还没结果，就当检查失败放行——不能让人卡在门口
+  var timer = setTimeout(unlock, 8000);
+
+  U.gate().then(function (r) {
+    clearTimeout(timer);
+
+    if (!r || !r.required) {
+      unlock();
+      if (r && r.error) {
+        try { window.MoliChat.toast('没检查到更新：' + r.error); } catch (e) { }
+      }
+      return;
+    }
+
+    // 有新版：拦下来
+    var m = r.manifest;
+    var me = r.info || U.info();
+    var lines = [];
+    if (r.needApk && m.app) lines.push('App ' + m.app.versionName + '（现在 ' + me.versionName + '）');
+    if (r.needWeb && m.web) lines.push('界面 v' + m.web.version + '（现在 v' + me.webVersion + '）');
+
+    if (spin) spin.hidden = true;
+    titleEl.textContent = '有新版本';
+    subEl.innerHTML = '先更新一下才能进去：<br>' + lines.join('<br>')
+      + (m.app && m.app.notes ? '<br><span class="gate-notes">' + m.app.notes + '</span>' : '');
+    actions.hidden = false;
+
+    apkBtn.hidden = !r.needApk;
+    webBtn.hidden = !r.needWeb;
+
+    apkBtn.onclick = function () {
+      subEl.textContent = '正在下载安装包…';
+      U.installApk(m, function (step) { subEl.textContent = step; });
+    };
+
+    var fails = 0;
+    var escape = null;
+    function offerEscape() {
+      if (escape) return;
+      escape = document.createElement('button');
+      escape.type = 'button';
+      escape.className = 'gate-escape';
+      escape.textContent = '更新一直失败，先进去再说';
+      escape.onclick = unlock;
+      actions.appendChild(escape);
+    }
+    // 卡在门口超过 40 秒也给一条退路，不然一旦更新坏了就再也进不去
+    setTimeout(offerEscape, 40000);
+
+    webBtn.onclick = function () {
+      subEl.textContent = '正在下载界面…';
+      U.applyWeb(m, function (step) { subEl.textContent = step; })
+        .then(function (ok) {
+          if (ok) { if (window.MoliReload) window.MoliReload(); return; }
+          fails++;
+          subEl.textContent = '更新失败，再试一次';
+          if (fails >= 3) offerEscape();
+        })
+        .catch(function () {
+          fails++;
+          subEl.textContent = '更新失败，再试一次';
+          if (fails >= 3) offerEscape();
+        });
+    };
+  }).catch(function (e) {
+    clearTimeout(timer);
+    unlock();
+  });
+})();
+
+</script>
+</body>
+</html>
