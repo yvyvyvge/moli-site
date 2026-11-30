@@ -1,18 +1,18 @@
 {
-    "publishedAt":  "2026-11-30T13:06:09+08:00",
+    "publishedAt":  "2026-11-30T13:13:53+08:00",
     "app":  {
-                "versionCode":  39,
-                "versionName":  "1.11.4",
-                "url":  "moli-1.11.4.apk",
-                "sha256":  "32b41d74b40695bd90413e392e36535ee6068ec218aa77709ed24e459b94a06c",
+                "versionCode":  40,
+                "versionName":  "1.11.5",
+                "url":  "moli-1.11.5.apk",
+                "sha256":  "d1d87705271f6e6b0404a69f8be46a2b45f33ecff880bebb849db05780359b15",
                 "size":  119648,
-                "notes":  "verify ui selftest runs"
+                "notes":  "勾上模型开关立即生效；状态行看真实开关；测试结果同步状态"
             },
     "web":  {
-                "version":  41,
-                "url":  "web-41.html",
-                "sha256":  "a0e32c55d1eb51fdd7ea197da1232e9666c6dfe684152b38515f061b70778906",
-                "notes":  "verify ui selftest runs"
+                "version":  42,
+                "url":  "web-42.html",
+                "sha256":  "1592f0a539a31ccc073d21141f14a4b37cd7cd78bb9d306bf66bfaf010769b2e",
+                "notes":  "勾上模型开关立即生效；状态行看真实开关；测试结果同步状态"
             },
-    "sig":  "ICb1bRzjYFL/EnT8zeDf1NuaM/Be9YQTW+ZoL1vjYX+rkzGqQslEMgD59zDWiZaAy0leJyc+9HZQM0Y+tDMsEkNyaUQGV47Ov+TzKd9/9Qp7zywQL6llExaSiJwnWucaP0BUonnfrV6FjbYtu8nPGpBJGBZ++mDyfhutj7ItBTzNXAG8m6JdldhZg/q8WTjyXVi4NiSJoh71YBZEMhGtJP9KBwkCH+xvb60O3xodugWS21WnKxRLbqxsSDwEGhFtj5Nyk1Ex3zp2wlPQ46QJRuQVZBKd+qmIFUatlrwPg/yBUyVL8mheMdcpGVSGgQe7xrLLxXRLrYZ29U3WriiIDw=="
+    "sig":  "YAuSXQBvrYxB/h+Hxx3A/HdyC9XKOWIQfEM5OYhT4cTyBehYs/eyCoxVC2hnBGstR1jJeJhkp0fdDtspJ7cuAi/Y8rLSqV/eoYpW/DrSYq13T0cmulxQfFK0f2KBfLz70gE5jyyW/WkUA3SEUbfCx+RMD/JXS6VALTwCXdmwDCPFsDaww5YcGUGn8InRKXsZAjwZe8gIxNkbhAI8DNlRa4LAssojuPnpMnnq1x01suiBvDyWmptmulNw8J9tVlk6yJtyWa55HR+o7O+ZQdvMVLcz5f5hJFN9gt9SGgATB9URUJbmdJtIH6n8JtZhPmS2xwdZGqvdFQnAthESdAzNMA=="
 }
