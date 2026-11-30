@@ -1,18 +1,18 @@
 {
-    "publishedAt":  "2026-11-30T12:13:03+08:00",
+    "publishedAt":  "2026-11-30T12:21:01+08:00",
     "app":  {
-                "versionCode":  34,
-                "versionName":  "1.10.3",
-                "url":  "moli-1.10.3.apk",
-                "sha256":  "61ed66957bb0918d7ae83fdb796c3b88227fde5337b57af36992442342ce7049",
+                "versionCode":  35,
+                "versionName":  "1.11.0",
+                "url":  "moli-1.11.0.apk",
+                "sha256":  "6a2c5352263454370fa6423257af809bba638cebcb8c8549d3e18ac73d813595",
                 "size":  119648,
-                "notes":  "修：每次启动都弹引导页（引擎在读取存档前就被问了）+ 加了启动画面"
+                "notes":  "回复接上生活线：课表/状态从句；修情绪抢占复读（冷却+扩池+去重）"
             },
     "web":  {
-                "version":  35,
-                "url":  "web-35.html",
-                "sha256":  "d3925da73f44c7b019b7f1bced39689091356c6f9d1eba83444b36df5d776d9a",
-                "notes":  "修：每次启动都弹引导页（引擎在读取存档前就被问了）+ 加了启动画面"
+                "version":  36,
+                "url":  "web-36.html",
+                "sha256":  "e5242ce73bd5dbc259604f080e5788a2dfd742bf3966fd7229175fac4b97c8f0",
+                "notes":  "回复接上生活线：课表/状态从句；修情绪抢占复读（冷却+扩池+去重）"
             },
-    "sig":  "UhHCyk37Egn24xIC+ed08gtc2WX07A7XKL1C5AE++LudvoXgM4YRsnpuGjWBxS0YGoUlU5NTtDrruXDRUkT+YvtW+cm+aUG6X0tqYRspRSaePJiQadnIq/aKl7v5Ah60jYezxhei4slQIu5Uq0m2Y950FKrd5MsErfHZb2bhYbyhL5wDz/h9RRdTYDbY5s3Kc1f9V1Vf3Nf2wkiU76o7otu4Sn7BisKz6a3uyRciEo5e50n9eC72Pppgc3hBBGMc/x8DkXaWqaGgfU0kcRakjnFY3lPxfC4L8JwVdXsPThbvO7sZpSW303QaIShkmoN19RyXbfNYu3s9we6+6ISmwg=="
+    "sig":  "b2SjTX3rsKh6wKLBtAowCTdhBw1Pw6b5rsLOkaDOdp3yPf3EWV1O98uomg9WojA+kPoqdcyBLl5QhzSyEGdjbObdggejhlCbcUSigCf4/Lj5EAg/MzWDcHqa6GLAuzCSWjTn+KrlFPHSDzSIl3iGu83pddId6cY0UA3As3d5j9mV10CD4tod6/7icA6o81KkCEEZg8IzEt3hikIIuPtPq0dB8pc05NXBOaotBoSNNH/gcoyKZwWXMs3HMFedjqlz1T6/DDxGhrGTbyJODRcd0jKNIYBgpgXSlRmfQZd+sfucdl5rcFPIpmov0+IksM7dJ4FcONPmcu4y08yCzStnIw=="
 }
