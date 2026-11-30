@@ -1,18 +1,18 @@
 {
-    "publishedAt":  "2026-11-30T03:15:46+08:00",
+    "publishedAt":  "2026-11-30T12:04:00+08:00",
     "app":  {
-                "versionCode":  30,
-                "versionName":  "1.9.14",
-                "url":  "moli-1.9.14.apk",
-                "sha256":  "5e9f15cb62796242243ebd8634f6df6e1103b626aa055e376594ef5449402724",
-                "size":  115552,
-                "notes":  "每组只允许选固定个数，点新的会顶掉本组最早的"
+                "versionCode":  33,
+                "versionName":  "1.10.2",
+                "url":  "moli-1.10.2.apk",
+                "sha256":  "2ec16bb0eb44a0cc41bd9430ee62f26081b5bb60333ef24559b4fc5d9ab1d7c5",
+                "size":  119648,
+                "notes":  "推演改成从过去三天往前推；引导完成后自动补两天生活"
             },
     "web":  {
-                "version":  31,
-                "url":  "web-31.html",
-                "sha256":  "3753a7dbb5dbef8b5529e762e714848cebce250a9f29f03a822288365280cd33",
-                "notes":  "每组只允许选固定个数，点新的会顶掉本组最早的"
+                "version":  34,
+                "url":  "web-34.html",
+                "sha256":  "ea89660065dd21e20c877ed03adee8f8ee80e3e82f1c8c4bba124d9551e29e55",
+                "notes":  "推演改成从过去三天往前推；引导完成后自动补两天生活"
             },
-    "sig":  "lZ+W+b4iOKASyvFSAJl37AjRFzE8lRm7HQKiE+q3DNSA0/CxQZDy8eMSQOyPus7pYWAyHnRJx3yjshF3nYcjj6u4/H0yS6/5l8dZLq1xTNPiKE+YK7enXN0KPwO9hlWeIigAOv+Uy2F+IU8J5iqPh0RC2/y6CChpWRZrZ//JKaGavDw0wnfiKDoo3kw3VsFxmwh9EK89zugF7jO9J0FbO4FW/9YrQ5mdEfTkCkMyoZs9EY9NyWmNIxgKDkbX1rviix3BMdxTCKA6V7GtXmk0SAXu3AGu1sn1CJpaqufuS5dwolpjuW53OlGrbbN8+6IJAqLTtn3vXQR+hYBLRDIwqA=="
+    "sig":  "JbRTQoQt4EOUhKLz9XYvVOT2KQ0RkuM0lRh4kyS8hgZuC9pFzgrgxREV7WvMi/4+fCuoZZefzlKh7HApgL77+MmCWW9asYKbsrXCQGqzxajIEAR+z2MIbl171CbawJo2tWtSFqsdqi0i0TcQXv+crBOhZewfWAD1AotyD4IQDMofomFIUEHZp34k8/Zm2tdBEywFokQ0jTp2tdP3OgP6C93Ru2g6YAkKqP2mcnwLDU+FCbCIqGHgr7x+jDCkGxA2TPVLr4+fX3ioB25qFG1GxW/UsVaKafcXlnisK1+iEzvRpMWYlKtdZSL9ruqTEv5NYbkQWUcA5oh2DFKNqliWJA=="
 }
